@@ -2,6 +2,7 @@
   <Project Path="IeradumuParvaldnieksAPI/IeradumuParvaldnieksAPI.csproj" Id="17819a11-0070-4e76-8b5c-bacf25716256" />
   <Project Path="IeradumuParvaldnieksApplication/IeradumuParvaldnieksApplication.csproj" Id="6d8f972d-1a69-49d9-99c9-01d43cfb1108" />
   <Project Path="IeradumuParvaldnieksDataModels/IeradumuParvaldnieksDataModels.csproj" />
+  <Project Path="IeradumuParvaldnieksInfrastructure/IeradumuParvaldnieksInfrastructure.csproj" Id="dc5ba925-ee33-41a9-ba8a-9af09753bda8" />
   <Project Path="IeradumuParvaldnieksKlases/IeradumuParvaldnieksKlases.csproj" />
   <Project Path="IeradumuParvaldnieksKoncole/IeradumuParvaldnieksKoncole.csproj" />
   <Project Path="IeradumuParvaldnieksMAUI/IeradumuParvaldnieksMAUI.csproj" Id="76188bca-3b46-489d-a374-e2685acfe6d4">
