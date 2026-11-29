@@ -25,6 +25,9 @@
                    FontAttributes="Bold" />
             <Picker ItemsSource="{Binding AtkartosanasVeidi}"
                     SelectedItem="{Binding Atkartosana}" />
+            <Label Text="Sākuma datums"
+                   FontAttributes="Bold" />
+            <DatePicker Date="{Binding SakumaDatums, Mode=TwoWay}" Format="dd.MM.yyyy" />
             <!-- Nedēļas dienas rāda tikai tad, ja izvēlēta atkārtošanās "Nedela". -->
             <VerticalStackLayout
                 IsVisible="{Binding RaditNedelasDienas}"

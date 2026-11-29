@@ -70,6 +70,7 @@ namespace IeradumuParvaldnieksInfrastructure
             ieraksts.Apraksts = ieradums.Apraksts;
             ieraksts.Status = ieradums.Status;
             ieraksts.Atkartosana = ieradums.Atkartosana;
+            ieraksts.SakumaDatums = ieradums.SakumaDatums;
             ieraksts.Labots = ieradums.Labots;
             // Sinhronizē nedēļas dienas.
             List<NedelasDienas> jaunakasDienas =
@@ -140,6 +141,7 @@ namespace IeradumuParvaldnieksInfrastructure
                 ieraksts.Apraksts,
                 ieraksts.Atkartosana,
                 nedelasDienas,
+                ieraksts.SakumaDatums,
                 ieraksts.Status,
                 ieraksts.Izveidots,
                 ieraksts.Labots,
@@ -164,6 +166,8 @@ namespace IeradumuParvaldnieksInfrastructure
                         ieradums.Status,
                     Atkartosana =
                         ieradums.Atkartosana,
+                    SakumaDatums =
+                        ieradums.SakumaDatums,
                     Izveidots =
                         ieradums.Izveidots,
                     Labots =

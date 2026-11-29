@@ -34,18 +34,35 @@ namespace IeradumuParvaldnieksApplication
             string nosaukums,
             string apraksts,
             IeradumuAtkartosana atkartosana,
-            IEnumerable<NedelasDienas> nedelasDienas)
+            IEnumerable<NedelasDienas> nedelasDienas,
+            DateOnly sakumaDatums)
         {
-            Ieradums jaunsIeradums = new Ieradums(
-                Guid.NewGuid(),
-                nosaukums,
-                lietotajsID,
-                apraksts,
-                atkartosana,
-                nedelasDienas
-            );
-            await repository.PievienotAsync(jaunsIeradums);
-            return jaunsIeradums;
+            Ieradums ieradums;
+            if (atkartosana == IeradumuAtkartosana.Nedela)
+            {
+                ieradums = new Ieradums(
+                    Guid.NewGuid(),
+                    nosaukums,
+                    lietotajsID,
+                    apraksts,
+                    atkartosana,
+                    nedelasDienas,
+                    sakumaDatums
+                );
+            }
+            else
+            {
+                ieradums = new Ieradums(
+                    Guid.NewGuid(),
+                    nosaukums,
+                    lietotajsID,
+                    apraksts,
+                    atkartosana,
+                    sakumaDatums
+                );
+            }
+            await repository.PievienotAsync(ieradums);
+            return ieradums;
         }
         // Labo esošu ieradumu.
         public async Task LabotAsync(
@@ -53,7 +70,8 @@ namespace IeradumuParvaldnieksApplication
             string nosaukums,
             string apraksts,
             IeradumuAtkartosana atkartosana,
-            IEnumerable<NedelasDienas> nedelasDienas)
+            IEnumerable<NedelasDienas> nedelasDienas,
+            DateOnly sakumaDatums)
         {
             Ieradums ieradums =
                 await IegutPecIdAsync(id);
@@ -61,7 +79,8 @@ namespace IeradumuParvaldnieksApplication
                 nosaukums,
                 apraksts,
                 atkartosana,
-                nedelasDienas
+                nedelasDienas,
+                sakumaDatums
             );
             await repository.SaglabatAsync(ieradums);
         }

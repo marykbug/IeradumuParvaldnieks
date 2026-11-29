@@ -9,6 +9,10 @@
       {
         "Path": "IeradumuParvaldnieksWeb\\IeradumuParvaldnieksWeb.csproj",
         "Action": "Start"
+      },
+      {
+        "Path": "IeradumuParvaldnieksMAUI\\IeradumuParvaldnieksMAUI.csproj",
+        "Action": "Start"
       }
     ]
   }

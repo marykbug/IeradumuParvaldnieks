@@ -9,6 +9,7 @@ namespace IeradumuParvaldnieksInfrastructure
         public string Apraksts { get; set; } = "";
         public IeradumuStatus Status { get; set; }
         public IeradumuAtkartosana Atkartosana { get; set; }
+        public DateOnly SakumaDatums { get; set; }
         public DateTimeOffset Izveidots { get; set; }
         public DateTimeOffset Labots { get; set; }
         public List<IeradumaIzpildeEntity> Izpildes { get; set; } = new();

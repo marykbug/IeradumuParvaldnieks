@@ -74,7 +74,8 @@ namespace IeradumuParvaldnieksAPI.Controllers
                         modelis.Nosaukums,
                         modelis.Apraksts,
                         atkartosana,
-                        dienas
+                        dienas,
+                        modelis.SakumaDatums
                     );
 
                 IeradumsDataModel rezultats =
@@ -112,7 +113,8 @@ namespace IeradumuParvaldnieksAPI.Controllers
                     modelis.Nosaukums,
                     modelis.Apraksts,
                     atkartosana,
-                    dienas
+                    dienas,
+                    modelis.SakumaDatums
                 );
 
                 return NoContent();
@@ -217,10 +219,12 @@ namespace IeradumuParvaldnieksAPI.Controllers
                     Apraksts = ieradums.Apraksts,
                     Status = ieradums.Status.ToString(),
                     Atkartosana = ieradums.Atkartosana.ToString(),
+                    SakumaDatums = ieradums.SakumaDatums,
                     Izveidots = ieradums.Izveidots,
                     Labots = ieradums.Labots,
                     IrIzpilditsSodien =
-                        ieradums.IrIzpilditsSodien()
+                        ieradums.IrIzpilditsSodien(),
+                    IrIzpildesDienaSodien = ieradums.IrIzpildesDiena(DateOnly.FromDateTime(DateTime.Today)),
                 };
 
             foreach (NedelasDienas diena in ieradums.NedelasDienas)

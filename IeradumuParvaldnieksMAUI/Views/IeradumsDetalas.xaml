@@ -23,13 +23,14 @@
             <Label Text="Atkārtošanās:"
                    FontAttributes="Bold" />
             <Label Text="{Binding Ieradums.Atkartosana}" />
+            <Label Text="Sākuma datums:" FontAttributes="Bold" />
+            <Label Text="{Binding Ieradums.SakumaDatums, StringFormat='{0:dd.MM.yyyy}'}" />
             <Label Text="Nedēļas dienas:"
                    FontAttributes="Bold" />
             <VerticalStackLayout
                 BindableLayout.ItemsSource="{Binding Ieradums.NedelasDienas}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="{x:Null}">
-
                         <Label Text="{Binding .}" />
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
@@ -45,8 +46,9 @@
             <Label Text="Izpildīts šodien:"
                    FontAttributes="Bold" />
             <Label Text="{Binding IzpilditsSodien}" />
-            <Button Text="Atzīmēt kā izpildītu"
-                    Command="{Binding AtzimetKaIzpildituCommand}" />
+            <Button Text="{Binding IzpildesPogasTeksts}"
+                    Command="{Binding AtzimetKaIzpildituCommand}"
+                    IsEnabled="{Binding VarIzpilditSodien}" />
             <Button Text="Labot"
                     Command="{Binding LabotCommand}" />
             <Button Text="Arhivēt"

@@ -205,6 +205,7 @@ namespace IeradumuParvaldnieksMAUI.Services
                 modelis.Apraksts,
                 atkartosana,
                 nedelasDienas,
+                modelis.SakumaDatums,
                 status,
                 modelis.Izveidots,
                 modelis.Labots,

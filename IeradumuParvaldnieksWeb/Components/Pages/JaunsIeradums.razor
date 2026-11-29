@@ -57,6 +57,15 @@
 
     </select>
 </div>
+<div class="mb-3">
+    <label class="form-label">
+        Sākuma datums
+    </label>
+
+    <input class="form-control"
+           type="date"
+           @bind="sakumaDatums"/>
+</div>
 
 @if (atkartosana == "Nedela")
 {
@@ -166,11 +175,8 @@
 @code
 {
     private string nosaukums = "";
-
     private string apraksts = "";
-
     private string atkartosana = "Diena";
-
     private bool pirmdiena;
     private bool otrdiena;
     private bool tresdiena;
@@ -178,15 +184,12 @@
     private bool piektdiena;
     private bool sestdiena;
     private bool svetdiena;
-
+    private DateTime sakumaDatums = DateTime.Today;
     private bool saglaba;
-
     private string kluda = "";
-
     private async Task Saglabat()
     {
         kluda = "";
-
         if (string.IsNullOrWhiteSpace(nosaukums))
         {
             kluda = "Ievadiet ieraduma nosaukumu.";
@@ -216,6 +219,7 @@
                     Nosaukums = nosaukums.Trim(),
                     Apraksts = apraksts.Trim(),
                     Atkartosana = atkartosana,
+                    SakumaDatums = DateOnly.FromDateTime(sakumaDatums),
                     NedelasDienas = nedelasDienas
                 };
 

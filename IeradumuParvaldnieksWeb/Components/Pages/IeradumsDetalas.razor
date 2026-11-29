@@ -41,6 +41,10 @@ else
                 <strong>Atkārtošanās:</strong>
                 @ieradums.Atkartosana
             </p>
+            <p>
+                <strong>Sākuma datums:</strong>
+                @ieradums.SakumaDatums.ToString("dd.MM.yyyy")
+            </p>
             @if (ieradums.Atkartosana == "Nedela" &&
                  ieradums.NedelasDienas.Count > 0)
             {
@@ -55,15 +59,25 @@ else
             </p>
             <p>
                 <strong>Izveidots:</strong>
-                @ieradums.Izveidots.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                @ieradums.Izveidots
+                .ToLocalTime()
+                .ToString("dd.MM.yyyy HH:mm")
             </p>
             <p>
                 <strong>Labots:</strong>
-                @ieradums.Labots.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                @ieradums.Labots
+                .ToLocalTime()
+                .ToString("dd.MM.yyyy HH:mm")
             </p>
             <p>
                 <strong>Šodien:</strong>
-                @if (ieradums.IrIzpilditsSodien)
+                @if (!ieradums.IrIzpildesDienaSodien)
+                {
+                    <span class="badge bg-info">
+                        Nav plānots
+                    </span>
+                }
+                else if (ieradums.IrIzpilditsSodien)
                 {
                     <span class="badge bg-success">
                         Izpildīts
@@ -78,6 +92,13 @@ else
             </p>
         </div>
     </div>
+    @if (!ieradums.IrIzpildesDienaSodien &&
+         ieradums.Status != "Arhivets")
+    {
+        <div class="alert alert-info">
+            Šodien šis ieradums nav jāizpilda.
+        </div>
+    }
     @if (!string.IsNullOrWhiteSpace(darbibasZina))
     {
         <div class="alert alert-success">
@@ -95,13 +116,29 @@ else
                     @onclick="Labot">
                 Labot
             </button>
-
             <button class="btn btn-success"
-                    disabled="@ieradums.IrIzpilditsSodien"
+                    disabled="@(!ieradums.IrIzpildesDienaSodien ||
+                                ieradums.IrIzpilditsSodien)"
                     @onclick="AtzimetKaIzpilditu">
-                @(ieradums.IrIzpilditsSodien
-                    ? "Jau izpildīts šodien"
-                    : "Atzīmēt kā izpildītu")
+
+                @if (!ieradums.IrIzpildesDienaSodien)
+                {
+                    <span>
+                        Šodien nav plānots
+                    </span>
+                }
+                else if (ieradums.IrIzpilditsSodien)
+                {
+                    <span>
+                        Jau izpildīts šodien
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        Atzīmēt kā izpildītu
+                    </span>
+                }
             </button>
             <button class="btn btn-danger"
                     @onclick="Arhivet">

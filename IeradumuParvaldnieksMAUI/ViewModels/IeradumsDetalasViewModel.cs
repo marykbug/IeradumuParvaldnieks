@@ -77,7 +77,43 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
                 );
             }
         }
+        public bool IrIzpildesDienaSodien
+        {
+            get
+            {
+                DateOnly sodien =
+                    DateOnly.FromDateTime(DateTime.Today);
 
+                return Ieradums.IrIzpildesDiena(sodien);
+            }
+        }
+
+        public bool VarIzpilditSodien
+        {
+            get
+            {
+                return IrIzpildesDienaSodien &&
+                       !Ieradums.IrIzpilditsSodien();
+            }
+        }
+
+        public string IzpildesPogasTeksts
+        {
+            get
+            {
+                if (!IrIzpildesDienaSodien)
+                {
+                    return "Šodien nav plānots";
+                }
+
+                if (Ieradums.IrIzpilditsSodien())
+                {
+                    return "Jau izpildīts šodien";
+                }
+
+                return "Atzīmēt kā izpildītu";
+            }
+        }
         private async void Arhivet()
         {
             try
@@ -146,6 +182,21 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
                 PropertyChanged?.Invoke(
                     this,
                     new PropertyChangedEventArgs(nameof(IzpilditsSodien))
+                );
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IrIzpildesDienaSodien)));
+
+                PropertyChanged?.Invoke(
+                    this,
+                    new PropertyChangedEventArgs(
+                        nameof(VarIzpilditSodien)
+                    )
+                );
+
+                PropertyChanged?.Invoke(
+                    this,
+                    new PropertyChangedEventArgs(
+                        nameof(IzpildesPogasTeksts)
+                    )
                 );
             }
             catch (HttpRequestException)

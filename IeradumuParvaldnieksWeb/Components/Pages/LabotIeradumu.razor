@@ -63,6 +63,15 @@ else
             </option>
         </select>
     </div>
+    <div class="mb-3">
+        <label class="form-label">
+            Sākuma datums
+        </label>
+
+        <input class="form-control"
+               type="date"
+               @bind="sakumaDatums" />
+    </div>
     @if (atkartosana == "Nedela")
     {
         <div class="mb-3">
@@ -162,6 +171,7 @@ else
     private string nosaukums = "";
     private string apraksts = "";
     private string atkartosana = "Diena";
+    private DateTime sakumaDatums = DateTime.Today;
     private bool pirmdiena;
     private bool otrdiena;
     private bool tresdiena;
@@ -194,6 +204,7 @@ else
             nosaukums = ieradums.Nosaukums;
             apraksts = ieradums.Apraksts;
             atkartosana = ieradums.Atkartosana;
+            sakumaDatums = ieradums.SakumaDatums.ToDateTime(TimeOnly.MinValue);
             pirmdiena =
                 ieradums.NedelasDienas.Contains(
                     "Pirmdiena"
@@ -271,6 +282,7 @@ else
                     Nosaukums = nosaukums.Trim(),
                     Apraksts = apraksts.Trim(),
                     Atkartosana = atkartosana,
+                    SakumaDatums = DateOnly.FromDateTime(sakumaDatums),
                     NedelasDienas = nedelasDienas
                 };
             await ApiService.LabotAsync(

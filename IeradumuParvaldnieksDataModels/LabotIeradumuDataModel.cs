@@ -11,5 +11,7 @@ namespace IeradumuParvaldnieksDataModels
         public string Apraksts { get; set; } = "";
         public string Atkartosana { get; set; } = "";
         public List<string> NedelasDienas { get; set; } = new();
+        public DateOnly SakumaDatums { get; set; } =
+            DateOnly.FromDateTime(DateTime.Today);
     }
 }
