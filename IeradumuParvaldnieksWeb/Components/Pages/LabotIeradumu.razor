@@ -1,0 +1,335 @@
+﻿@page "/ieradumi/{Id:guid}/labot"
+@using IeradumuParvaldnieksDataModels
+@using IeradumuParvaldnieksWeb.Services
+@inject APIIeradumuService ApiService
+@inject NavigationManager Navigation
+<PageTitle>Labot ieradumu</PageTitle>
+@if (ielade)
+{
+    <p>Ielādē ieraduma datus...</p>
+}
+else if (!string.IsNullOrWhiteSpace(ieladesKluda))
+{
+    <div class="alert alert-danger">
+        @ieladesKluda
+    </div>
+    <button class="btn btn-secondary"
+            @onclick="Atcelt">
+        Atpakaļ
+    </button>
+}
+else
+{
+    <h1>Labot ieradumu</h1>
+    @if (!string.IsNullOrWhiteSpace(kluda))
+    {
+        <div class="alert alert-danger">
+            @kluda
+        </div>
+    }
+    <div class="mb-3">
+        <label class="form-label">
+            Nosaukums
+        </label>
+        <input class="form-control"
+               @bind="nosaukums" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">
+            Apraksts
+        </label>
+        <textarea class="form-control"
+                  rows="3"
+                  @bind="apraksts">
+        </textarea>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">
+            Atkārtošanās
+        </label>
+        <select class="form-select"
+                @bind="atkartosana">
+            <option value="Diena">
+                Katru dienu
+            </option>
+            <option value="Nedela">
+                Katru nedēļu
+            </option>
+            <option value="Menesis">
+                Katru mēnesi
+            </option>
+            <option value="Gads">
+                Katru gadu
+            </option>
+        </select>
+    </div>
+    @if (atkartosana == "Nedela")
+    {
+        <div class="mb-3">
+            <label class="form-label">
+                Nedēļas dienas
+            </label>
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="pirmdiena" />
+
+                <label class="form-check-label">
+                    Pirmdiena
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="otrdiena" />
+
+                <label class="form-check-label">
+                    Otrdiena
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="tresdiena" />
+
+                <label class="form-check-label">
+                    Trešdiena
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="ceturtdiena" />
+
+                <label class="form-check-label">
+                    Ceturtdiena
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="piektdiena" />
+
+                <label class="form-check-label">
+                    Piektdiena
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="sestdiena" />
+
+                <label class="form-check-label">
+                    Sestdiena
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="svetdiena" />
+
+                <label class="form-check-label">
+                    Svētdiena
+                </label>
+            </div>
+        </div>
+    }
+    <div class="mt-4">
+        <button class="btn btn-primary"
+                disabled="@saglaba"
+                @onclick="Saglabat">
+            @if (saglaba)
+            {
+                <span>Saglabā...</span>
+            }
+            else
+            {
+                <span>Saglabāt</span>
+            }
+        </button>
+        <button class="btn btn-secondary ms-2"
+                disabled="@saglaba"
+                @onclick="Atcelt">
+            Atcelt
+        </button>
+
+    </div>
+}
+@code
+{
+    [Parameter]
+    public Guid Id { get; set; }
+    private string nosaukums = "";
+    private string apraksts = "";
+    private string atkartosana = "Diena";
+    private bool pirmdiena;
+    private bool otrdiena;
+    private bool tresdiena;
+    private bool ceturtdiena;
+    private bool piektdiena;
+    private bool sestdiena;
+    private bool svetdiena;
+    private bool ielade = true;
+    private bool saglaba;
+    private string ieladesKluda = "";
+    private string kluda = "";
+    protected override async Task OnParametersSetAsync()
+    {
+        await IeladetIeradumu();
+    }
+    private async Task IeladetIeradumu()
+    {
+        ielade = true;
+        ieladesKluda = "";
+        try
+        {
+            IeradumsDataModel? ieradums =
+                await ApiService.IegutPecIdAsync(Id);
+            if (ieradums == null)
+            {
+                ieladesKluda =
+                    "Ieradums nav atrasts.";
+                return;
+            }
+            nosaukums = ieradums.Nosaukums;
+            apraksts = ieradums.Apraksts;
+            atkartosana = ieradums.Atkartosana;
+            pirmdiena =
+                ieradums.NedelasDienas.Contains(
+                    "Pirmdiena"
+                );
+            otrdiena =
+                ieradums.NedelasDienas.Contains(
+                    "Otrdiena"
+                );
+            tresdiena =
+                ieradums.NedelasDienas.Contains(
+                    "Tresdiena"
+                );
+            ceturtdiena =
+                ieradums.NedelasDienas.Contains(
+                    "Ceturtdiena"
+                );
+            piektdiena =
+                ieradums.NedelasDienas.Contains(
+                    "Piektdiena"
+                );
+            sestdiena =
+                ieradums.NedelasDienas.Contains(
+                    "Sestdiena"
+                );
+            svetdiena =
+                ieradums.NedelasDienas.Contains(
+                    "Svetdiena"
+                );
+        }
+        catch (HttpRequestException)
+        {
+            ieladesKluda =
+                "Neizdevās izveidot savienojumu ar API.";
+        }
+        catch (Exception ex)
+        {
+            ieladesKluda = ex.Message;
+        }
+        finally
+        {
+            ielade = false;
+        }
+    }
+    private async Task Saglabat()
+    {
+        kluda = "";
+        if (string.IsNullOrWhiteSpace(nosaukums))
+        {
+            kluda =
+                "Ievadiet ieraduma nosaukumu.";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(apraksts))
+        {
+            kluda =
+                "Ievadiet ieraduma aprakstu.";
+            return;
+        }
+        List<string> nedelasDienas =
+            IegutNedelasDienas();
+        if (atkartosana == "Nedela" &&
+            nedelasDienas.Count == 0)
+        {
+            kluda =
+                "Nedēļas ieradumam izvēlieties vismaz vienu nedēļas dienu.";
+            return;
+        }
+        try
+        {
+            saglaba = true;
+            LabotIeradumuDataModel modelis =
+                new LabotIeradumuDataModel
+                {
+                    IeradumsID = Id,
+                    Nosaukums = nosaukums.Trim(),
+                    Apraksts = apraksts.Trim(),
+                    Atkartosana = atkartosana,
+                    NedelasDienas = nedelasDienas
+                };
+            await ApiService.LabotAsync(
+                Id,
+                modelis
+            );
+            Navigation.NavigateTo(
+                $"/ieradumi/{Id}"
+            );
+        }
+        catch (HttpRequestException)
+        {
+            kluda =
+                "Neizdevās izveidot savienojumu ar API.";
+        }
+        catch (Exception ex)
+        {
+            kluda = ex.Message;
+        }
+        finally
+        {
+            saglaba = false;
+        }
+    }
+    private List<string> IegutNedelasDienas()
+    {
+        List<string> dienas = new();
+
+        if (atkartosana != "Nedela")
+        {
+            return dienas;
+        }
+        if (pirmdiena)
+            dienas.Add("Pirmdiena");
+
+        if (otrdiena)
+            dienas.Add("Otrdiena");
+
+        if (tresdiena)
+            dienas.Add("Tresdiena");
+
+        if (ceturtdiena)
+            dienas.Add("Ceturtdiena");
+
+        if (piektdiena)
+            dienas.Add("Piektdiena");
+
+        if (sestdiena)
+            dienas.Add("Sestdiena");
+
+        if (svetdiena)
+            dienas.Add("Svetdiena");
+
+        return dienas;
+    }
+    private void Atcelt()
+    {
+        Navigation.NavigateTo(
+            $"/ieradumi/{Id}"
+        );
+    }
+}

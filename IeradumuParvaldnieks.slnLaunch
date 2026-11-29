@@ -3,11 +3,11 @@
     "Name": "Новый профиль",
     "Projects": [
       {
-        "Path": "IeradumuParvaldnieksMAUI\\IeradumuParvaldnieksMAUI.csproj",
+        "Path": "IeradumuParvaldnieksAPI\\IeradumuParvaldnieksAPI.csproj",
         "Action": "Start"
       },
       {
-        "Path": "IeradumuParvaldnieksAPI\\IeradumuParvaldnieksAPI.csproj",
+        "Path": "IeradumuParvaldnieksWeb\\IeradumuParvaldnieksWeb.csproj",
         "Action": "Start"
       }
     ]

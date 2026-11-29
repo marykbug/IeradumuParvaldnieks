@@ -1,0 +1,138 @@
+﻿@page "/ieradumi/arhivetie"
+@using IeradumuParvaldnieksDataModels
+@using IeradumuParvaldnieksWeb.Services
+@inject APIIeradumuService ApiService
+@inject NavigationManager Navigation
+<PageTitle>Arhivētie ieradumi</PageTitle>
+<h1>Arhivētie ieradumi</h1>
+<div class="mb-3">
+    <button class="btn btn-secondary"
+            @onclick="Atgriezties">
+        Atpakaļ
+    </button>
+</div>
+@if (ielade)
+{
+    <p>Ielādē arhivētos ieradumus...</p>
+}
+else if (!string.IsNullOrWhiteSpace(kluda))
+{
+    <div class="alert alert-danger">
+        @kluda
+    </div>
+    <button class="btn btn-secondary"
+            @onclick="IeladetIeradumus">
+        Mēģināt vēlreiz
+    </button>
+}
+else if (ieradumi.Count == 0)
+{
+    <div class="alert alert-info">
+        Nav arhivētu ieradumu.
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (IeradumsDataModel ieradums in ieradumi)
+        {
+            <div class="col-md-6 col-lg-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            @ieradums.Nosaukums
+                        </h5>
+                        <p class="card-text">
+                            @ieradums.Apraksts
+                        </p>
+                        <p>
+                            <strong>Atkārtošanās:</strong>
+                            @ieradums.Atkartosana
+                        </p>
+                        @if (ieradums.Atkartosana == "Nedela" &&
+                             ieradums.NedelasDienas.Count > 0)
+                        {
+                            <p>
+                                <strong>Nedēļas dienas:</strong>
+                                @string.Join(", ", ieradums.NedelasDienas)
+                            </p>
+                        }
+                        <span class="badge bg-secondary">
+                            Arhivēts
+                        </span>
+                    </div>
+                    <div class="card-footer d-flex gap-2">
+                        <a class="btn btn-outline-primary"
+                           href="@($"/ieradumi/{ieradums.Id}")">
+                            Skatīt
+                        </a>
+                        <button class="btn btn-success"
+                                @onclick="() => Atjaunot(ieradums.Id)">
+                            Atjaunot
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+@code
+{
+    private List<IeradumsDataModel> ieradumi = new();
+    private bool ielade = true;
+    private string kluda = "";
+    protected override async Task OnInitializedAsync()
+    {
+        await IeladetIeradumus();
+    }
+    private async Task IeladetIeradumus()
+    {
+        ielade = true;
+        kluda = "";
+        try
+        {
+            List<IeradumsDataModel> visiIeradumi =
+                await ApiService.IegutVisusAsync();
+
+            ieradumi = visiIeradumi
+                .Where(i => i.Status == "Arhivets")
+                .ToList();
+        }
+        catch (HttpRequestException)
+        {
+            kluda =
+                "Neizdevās izveidot savienojumu ar API.";
+        }
+        catch (Exception ex)
+        {
+            kluda = ex.Message;
+        }
+        finally
+        {
+            ielade = false;
+        }
+    }
+    private async Task Atjaunot(Guid id)
+    {
+        kluda = "";
+        try
+        {
+            await ApiService.AtjaunotNoArhivaAsync(id);
+
+            await IeladetIeradumus();
+        }
+        catch (HttpRequestException)
+        {
+            kluda =
+                "Neizdevās izveidot savienojumu ar API.";
+        }
+        catch (Exception ex)
+        {
+            kluda = ex.Message;
+        }
+    }
+    private void Atgriezties()
+    {
+        Navigation.NavigateTo("/");
+    }
+}

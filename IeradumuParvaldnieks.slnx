@@ -9,4 +9,5 @@
     <Deploy Solution="Debug|*" />
   </Project>
   <Project Path="IeradumuParvaldnieksTestData/IeradumuParvaldnieksTestData.csproj" />
+  <Project Path="IeradumuParvaldnieksWeb/IeradumuParvaldnieksWeb.csproj" Id="831d7615-5ece-4abd-9b4f-a6f0216d35b0" />
 </Solution>
