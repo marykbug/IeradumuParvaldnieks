@@ -1,9 +1,23 @@
 ﻿@page "/"
+@implements IDisposable
 @using IeradumuParvaldnieksDataModels
 @using IeradumuParvaldnieksWeb.Services
 @inject APIIeradumuService ApiService
 <PageTitle>Mani ieradumi</PageTitle>
-<h1>Mani ieradumi</h1>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Mani ieradumi</h1>
+    <button class="btn btn-outline-primary"
+            @onclick="IeladetIeradumus"
+            disabled="@ielade">
+        Atjaunot
+    </button>
+</div>
+@if (!string.IsNullOrWhiteSpace(pazinojums))
+{
+    <div class="alert alert-warning">
+        @pazinojums
+    </div>
+}
 @if (ielade)
 {
     <p>Ielādē ieradumus...</p>
@@ -13,8 +27,7 @@ else if (!string.IsNullOrWhiteSpace(kluda))
     <div class="alert alert-danger">
         @kluda
     </div>
-    <button class="btn btn-secondary"
-            @onclick="IeladetIeradumus">
+    <button class="btn btn-secondary" @onclick="IeladetIeradumus">
         Mēģināt vēlreiz
     </button>
 }
@@ -30,27 +43,23 @@ else
             <div class="col-md-6 col-lg-4 mb-3">
                 <div class="card h-100">
                     <div class="card-body">
-                        <h5 class="card-title">
-                            @ieradums.Nosaukums
-                        </h5>
-                        <p class="card-text">
-                            @ieradums.Apraksts
-                        </p>
+                        <h5 class="card-title">@ieradums.Nosaukums</h5>
+                        <p class="card-text">@ieradums.Apraksts</p>
                         <p>
                             <strong>Atkārtošanās:</strong>
                             @ieradums.Atkartosana
                         </p>
+                        <p>
+                            <strong>Sākuma datums:</strong>
+                            @ieradums.SakumaDatums.ToString("dd.MM.yyyy")
+                        </p>
                         @if (ieradums.IrIzpilditsSodien)
                         {
-                            <span class="badge bg-success">
-                                Izpildīts šodien
-                            </span>
+                            <span class="badge bg-success">Izpildīts šodien</span>
                         }
                         else
                         {
-                            <span class="badge bg-secondary">
-                                Nav izpildīts šodien
-                            </span>
+                            <span class="badge bg-secondary">Nav izpildīts šodien</span>
                         }
                     </div>
                     <div class="card-footer">
@@ -64,39 +73,88 @@ else
         }
     </div>
 }
-@code
-{
+@code {
     private List<IeradumsDataModel> ieradumi = new();
     private bool ielade = true;
     private string kluda = "";
+    private string pazinojums = "";
+    private readonly CancellationTokenSource refreshCancellation = new();
+    private readonly SemaphoreSlim refreshLock = new(1, 1);
     protected override async Task OnInitializedAsync()
     {
         await IeladetIeradumus();
+        _ = AtjaunotPeriodiskiAsync();
     }
     private async Task IeladetIeradumus()
     {
-        ielade = true;
-        kluda = "";
+        await IeladetIeradumus(true);
+    }
+    private async Task IeladetIeradumus(bool raditIeladi)
+    {
+        if (!await refreshLock.WaitAsync(0))
+            return;
+        if (raditIeladi)
+        {
+            ielade = true;
+            kluda = "";
+        }
         try
         {
             List<IeradumsDataModel> visiIeradumi =
                 await ApiService.IegutVisusAsync();
+
             ieradumi = visiIeradumi
                 .Where(i => i.Status != "Arhivets")
                 .ToList();
+
+            kluda = "";
+            pazinojums = "";
         }
         catch (HttpRequestException)
         {
-            kluda =
-                "Neizdevās izveidot savienojumu ar API.";
+            if (ieradumi.Count == 0)
+                kluda = "Neizdevās izveidot savienojumu ar API.";
+            else
+                pazinojums = "API pašlaik nav pieejams. Tiek rādīti pēdējie ielādētie dati.";
         }
         catch (Exception ex)
         {
-            kluda = ex.Message;
+            if (ieradumi.Count == 0)
+                kluda = ex.Message;
+            else
+                pazinojums = "Neizdevās atjaunot datus: " + ex.Message;
         }
         finally
         {
-            ielade = false;
+            if (raditIeladi)
+                ielade = false;
+            refreshLock.Release();
         }
+    }
+    private async Task AtjaunotPeriodiskiAsync()
+    {
+        using PeriodicTimer timer = new(TimeSpan.FromSeconds(15));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(refreshCancellation.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await IeladetIeradumus(false);
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+    public void Dispose()
+    {
+        refreshCancellation.Cancel();
     }
 }

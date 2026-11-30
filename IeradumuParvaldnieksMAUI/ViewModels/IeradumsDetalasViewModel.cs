@@ -2,211 +2,185 @@
 using IeradumuParvaldnieksKlases;
 using IeradumuParvaldnieksMAUI.Services;
 using IeradumuParvaldnieksMAUI.Views;
+using IeradumuParvaldnieksMAUI.Models;
 using System.ComponentModel;
-
 namespace IeradumuParvaldnieksMAUI.ViewModels
 {
     public partial class IeradumsDetalasViewModel : INotifyPropertyChanged
     {
         private readonly APIIeradumuService apiService;
-
+        private readonly IIeradumuStorageService storageService;
+        private readonly IeradumuSyncService syncService;
+        private bool darbibaNotiek;
         public Ieradums Ieradums { get; set; }
-
         public Command AtzimetKaIzpildituCommand { get; }
         public Command ArhivetCommand { get; }
         public Command LabotCommand { get; }
-
         public event PropertyChangedEventHandler? PropertyChanged;
-
-        public IeradumsDetalasViewModel(
-            Ieradums ieradums,
-            APIIeradumuService apiService)
+        public IeradumsDetalasViewModel(Ieradums ieradums, APIIeradumuService apiService)
         {
             Ieradums = ieradums;
             this.apiService = apiService;
-
-            AtzimetKaIzpildituCommand =
-                new Command(AtzimetKaIzpilditu);
-
-            ArhivetCommand =
-                new Command(Arhivet);
-
-            LabotCommand =
-                new Command(Labot);
+            storageService = new JSONIeradumuStorageService();
+            syncService = new IeradumuSyncService(apiService, storageService);
+            AtzimetKaIzpildituCommand = new Command(AtzimetKaIzpilditu, () => !darbibaNotiek && VarIzpilditSodien);
+            ArhivetCommand = new Command(Arhivet, () => !darbibaNotiek && Ieradums.Status == IeradumuStatus.Aktivs);
+            LabotCommand = new Command(Labot, () => !darbibaNotiek && Ieradums.Status == IeradumuStatus.Aktivs);
         }
-
-        public string IzpilditsSodien
-        {
-            get { return Ieradums.IzpilditsSodien; }
-        }
-
-        private async void AtzimetKaIzpilditu()
-        {
-            try
-            {
-                AtzimetIzpildiDataModel modelis =
-                    new AtzimetIzpildiDataModel
-                    {
-                        IeradumsID = Ieradums.Id,
-                        Datums = DateOnly.FromDateTime(
-                            DateTime.Today
-                        )
-                    };
-
-                await apiService.AtzimetKaIzpildituAsync(
-                    Ieradums.Id,
-                    modelis
-                );
-
-                await AtjaunotDatusAsync();
-            }
-            catch (HttpRequestException)
-            {
-                await Shell.Current.DisplayAlertAsync(
-                    "Kļūda",
-                    "Neizdevās izveidot savienojumu ar API.",
-                    "Labi"
-                );
-            }
-            catch (InvalidOperationException ex)
-            {
-                await Shell.Current.DisplayAlertAsync(
-                    "Kļūda",
-                    ex.Message,
-                    "Labi"
-                );
-            }
-        }
+        public string IzpilditsSodien => Ieradums.IzpilditsSodien;
         public bool IrIzpildesDienaSodien
         {
             get
             {
-                DateOnly sodien =
-                    DateOnly.FromDateTime(DateTime.Today);
-
+                DateOnly sodien = DateOnly.FromDateTime(DateTime.Today);
                 return Ieradums.IrIzpildesDiena(sodien);
             }
         }
-
         public bool VarIzpilditSodien
         {
             get
             {
-                return IrIzpildesDienaSodien &&
-                       !Ieradums.IrIzpilditsSodien();
+                return IrIzpildesDienaSodien && !Ieradums.IrIzpilditsSodien();
             }
         }
-
         public string IzpildesPogasTeksts
         {
             get
             {
                 if (!IrIzpildesDienaSodien)
-                {
                     return "Šodien nav plānots";
-                }
-
                 if (Ieradums.IrIzpilditsSodien())
-                {
                     return "Jau izpildīts šodien";
-                }
-
                 return "Atzīmēt kā izpildītu";
+            }
+        }
+        private async void AtzimetKaIzpilditu()
+        {
+            if (darbibaNotiek || !VarIzpilditSodien)
+                return;
+            darbibaNotiek = true;
+            AtjaunotKomandas();
+            try
+            {
+                DateOnly sodien = DateOnly.FromDateTime(DateTime.Today);
+                Ieradums.AtzimetKaIzpilditu(sodien);
+                await SaglabatIeradumuLokaliAsync();
+                IeradumuPendingChange izmaina = new()
+                {
+                    IeradumsId = Ieradums.Id,
+                    Veids = IeradumuIzmainuVeids.Izpildit,
+                    LietotajsID = Ieradums.LietotajsID,
+                    IzpildesDatums = sodien
+                };
+                await storageService.PievienotPendingChangeAsync(izmaina);
+                AtjaunotSaskarni();
+                _ = SinhronizetFonāAsync();
+            }
+            catch (Exception ex)
+            {
+                await Shell.Current.DisplayAlertAsync("Kļūda", ex.Message, "Labi");
+            }
+            finally
+            {
+                darbibaNotiek = false;
+                AtjaunotKomandas();
             }
         }
         private async void Arhivet()
         {
+            if (darbibaNotiek || Ieradums.Status != IeradumuStatus.Aktivs)
+                return;
+            darbibaNotiek = true;
+            AtjaunotKomandas();
             try
             {
-                await apiService.ArhivetAsync(
-                    Ieradums.Id
-                );
+                Ieradums.Arhivet();
+                await SaglabatIeradumuLokaliAsync();
 
-                await AtjaunotDatusAsync();
+                IeradumuPendingChange izmaina = new()
+                {
+                    IeradumsId = Ieradums.Id,
+                    Veids = IeradumuIzmainuVeids.Arhivet,
+                    LietotajsID = Ieradums.LietotajsID
+                };
+
+                await storageService.PievienotPendingChangeAsync(izmaina);
+                _ = SinhronizetFonāAsync();
+                await Shell.Current.Navigation.PopAsync();
             }
-            catch (HttpRequestException)
+            catch (Exception ex)
             {
-                await Shell.Current.DisplayAlertAsync(
-                    "Kļūda",
-                    "Neizdevās izveidot savienojumu ar API.",
-                    "Labi"
-                );
+                await Shell.Current.DisplayAlertAsync("Kļūda", ex.Message, "Labi");
             }
-            catch (InvalidOperationException ex)
+            finally
             {
-                await Shell.Current.DisplayAlertAsync(
-                    "Kļūda",
-                    ex.Message,
-                    "Labi"
-                );
+                darbibaNotiek = false;
+                AtjaunotKomandas();
             }
         }
-
         private async void Labot()
         {
+            if (darbibaNotiek)
+                return;
             await Shell.Current.Navigation.PushAsync(
-                new IeradumsForma(
-                    Ieradums,
-                    apiService
-                )
+                new IeradumsForma(Ieradums, apiService)
             );
         }
-
+        private async Task SaglabatIeradumuLokaliAsync()
+        {
+            List<Ieradums> ieradumi = await storageService.IeladetAsync();
+            int indekss = ieradumi.FindIndex(x => x.Id == Ieradums.Id);
+            if (indekss >= 0)
+                ieradumi[indekss] = Ieradums;
+            else
+                ieradumi.Add(Ieradums);
+            await storageService.SaglabatAsync(ieradumi);
+        }
+        private async Task SinhronizetFonāAsync()
+        {
+            try
+            {
+                if (Connectivity.Current.NetworkAccess == NetworkAccess.Internet)
+                    await syncService.SinhronizetAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Sinhronizācijas kļūda: " + ex.Message);
+            }
+        }
         public async Task AtjaunotDatusAsync()
         {
             try
             {
-                Ieradums? atjaunotaisIeradums =
-                    await apiService.IegutPecIdAsync(
-                        Ieradums.Id
-                    );
-
-                if (atjaunotaisIeradums == null)
+                List<Ieradums> ieradumi = await storageService.IeladetAsync();
+                Ieradums? atjaunotais = ieradumi.FirstOrDefault(x => x.Id == Ieradums.Id);
+                if (atjaunotais == null)
                 {
-                    await Shell.Current.DisplayAlertAsync(
-                        "Kļūda",
-                        "Ieradums nav atrasts.",
-                        "Labi"
-                    );
-
+                    await Shell.Current.DisplayAlertAsync("Kļūda", "Ieradums nav atrasts.", "Labi");
                     return;
                 }
-
-                Ieradums = atjaunotaisIeradums;
-
-                PropertyChanged?.Invoke(
-                    this,
-                    new PropertyChangedEventArgs(nameof(Ieradums))
-                );
-
-                PropertyChanged?.Invoke(
-                    this,
-                    new PropertyChangedEventArgs(nameof(IzpilditsSodien))
-                );
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IrIzpildesDienaSodien)));
-
-                PropertyChanged?.Invoke(
-                    this,
-                    new PropertyChangedEventArgs(
-                        nameof(VarIzpilditSodien)
-                    )
-                );
-
-                PropertyChanged?.Invoke(
-                    this,
-                    new PropertyChangedEventArgs(
-                        nameof(IzpildesPogasTeksts)
-                    )
-                );
+                Ieradums = atjaunotais;
+                AtjaunotSaskarni();
             }
-            catch (HttpRequestException)
+            catch (Exception ex)
             {
-                await Shell.Current.DisplayAlertAsync(
-                    "Kļūda",
-                    "Neizdevās izveidot savienojumu ar API.",
-                    "Labi"
-                );
+                await Shell.Current.DisplayAlertAsync("Kļūda", ex.Message, "Labi");
             }
+        }
+        private void AtjaunotSaskarni()
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ieradums)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IzpilditsSodien)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IrIzpildesDienaSodien)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(VarIzpilditSodien)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IzpildesPogasTeksts)));
+            AtjaunotKomandas();
+        }
+        private void AtjaunotKomandas()
+        {
+            AtzimetKaIzpildituCommand.ChangeCanExecute();
+            ArhivetCommand.ChangeCanExecute();
+            LabotCommand.ChangeCanExecute();
         }
     }
 }

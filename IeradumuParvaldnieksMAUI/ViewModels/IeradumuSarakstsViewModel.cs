@@ -1,115 +1,98 @@
 ﻿using IeradumuParvaldnieksKlases;
 using IeradumuParvaldnieksMAUI.Services;
 using IeradumuParvaldnieksMAUI.Views;
+using Microsoft.Maui.Networking;
+using Microsoft.Maui.ApplicationModel;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-
 namespace IeradumuParvaldnieksMAUI.ViewModels
 {
     public partial class IeradumuSarakstsViewModel : INotifyPropertyChanged
     {
-        // Fiksēts testa lietotājs, kuram tiks pievienoti jaunizveidotie ieradumi.
         public string PasreizejaisLietotajsID { get; } = "demo-user-1";
-
-        // Visi ieradumi, kas saņemti no API.
         public ObservableCollection<Ieradums> Ieradums { get; set; }
-
-        // Galvenajā skatā tiek rādīti tikai aktīvie ieradumi.
         public ObservableCollection<Ieradums> AktivieIeradumi { get; set; }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        // Serviss saziņai ar API.
         public APIIeradumuService ApiService { get; }
-
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private readonly IIeradumuStorageService storageService;
+        private readonly IeradumuSyncService syncService;
+        private bool sinhronizacijaNotiek;
         public Command JaunsIeradumsCommand { get; }
         public Command ArhivetieIeradumiCommand { get; }
-
         public IeradumuSarakstsViewModel()
         {
             ApiService = new APIIeradumuService();
-
+            storageService = new JSONIeradumuStorageService();
+            syncService = new IeradumuSyncService(ApiService, storageService);
             Ieradums = new ObservableCollection<Ieradums>();
             AktivieIeradumi = new ObservableCollection<Ieradums>();
-
             JaunsIeradumsCommand = new Command(JaunsIeradums);
-            ArhivetieIeradumiCommand =
-                new Command(AtvertArhivetosIeradumus);
+            ArhivetieIeradumiCommand = new Command(AtvertArhivetosIeradumus);
+            Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
         }
-
         public void AtjaunotSarakstu()
         {
             AktivieIeradumi.Clear();
-
             foreach (Ieradums ieradums in Ieradums)
             {
                 if (ieradums.Status == IeradumuStatus.Aktivs)
-                {
                     AktivieIeradumi.Add(ieradums);
-                }
             }
-
-            PropertyChanged?.Invoke(
-                this,
-                new PropertyChangedEventArgs(nameof(AktivieIeradumi))
-            );
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AktivieIeradumi)));
         }
-
         private async void JaunsIeradums()
         {
-            await Shell.Current.Navigation.PushAsync(
-                new IeradumsForma(
-                    ApiService,
-                    PasreizejaisLietotajsID
-                )
-            );
+            await Shell.Current.Navigation.PushAsync(new IeradumsForma(ApiService, PasreizejaisLietotajsID));
         }
-
         private async void AtvertArhivetosIeradumus()
         {
-            await Shell.Current.Navigation.PushAsync(
-                new ArhivetieIeradumi(
-                    ApiService
-                )
-            );
+            await Shell.Current.Navigation.PushAsync(new ArhivetieIeradumi(ApiService));
         }
-
-        // Ielādē aktuālos ieradumus no API.
         public async Task IeladetDatusAsync()
+        {
+            await IeladetLokaliAsync();
+            if (Connectivity.Current.NetworkAccess == NetworkAccess.Internet)
+                await SinhronizetUnAtjaunotAsync();
+        }
+        private async Task IeladetLokaliAsync()
         {
             try
             {
-                List<Ieradums> apiIeradumi =
-                    await ApiService.IegutVisusAsync();
-
-                Ieradums =
-                    new ObservableCollection<Ieradums>(
-                        apiIeradumi
-                    );
-
-                PropertyChanged?.Invoke(
-                    this,
-                    new PropertyChangedEventArgs(nameof(Ieradums))
-                );
-
+                List<Ieradums> lokalieIeradumi = await storageService.IeladetAsync();
+                Ieradums = new ObservableCollection<Ieradums>(lokalieIeradumi);
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ieradums)));
                 AtjaunotSarakstu();
-            }
-            catch (HttpRequestException)
-            {
-                await Shell.Current.DisplayAlertAsync(
-                    "Kļūda",
-                    "Neizdevās izveidot savienojumu ar API.",
-                    "Labi"
-                );
             }
             catch (Exception ex)
             {
-                await Shell.Current.DisplayAlertAsync(
-                    "Kļūda",
-                    ex.Message,
-                    "Labi"
-                );
+                await Shell.Current.DisplayAlertAsync("Kļūda", "Neizdevās ielādēt lokālos datus: " + ex.Message, "Labi");
             }
+        }
+        private async Task SinhronizetUnAtjaunotAsync()
+        {
+            if (sinhronizacijaNotiek)
+                return;
+            sinhronizacijaNotiek = true;
+            try
+            {
+                await syncService.SinhronizetAsync();
+                await IeladetLokaliAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Sinhronizācijas kļūda: " + ex.Message);
+            }
+            finally
+            {
+                sinhronizacijaNotiek = false;
+            }
+        }
+        private async void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
+        {
+            if (e.NetworkAccess != NetworkAccess.Internet)
+                return;
+
+            await MainThread.InvokeOnMainThreadAsync(SinhronizetUnAtjaunotAsync);
         }
     }
 }

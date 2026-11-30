@@ -35,31 +35,25 @@ namespace IeradumuParvaldnieksApplication
             string apraksts,
             IeradumuAtkartosana atkartosana,
             IEnumerable<NedelasDienas> nedelasDienas,
-            DateOnly sakumaDatums)
+            DateOnly sakumaDatums,
+            Guid? id = null)
         {
+            if (id.HasValue && id.Value != Guid.Empty)
+            {
+                Ieradums? esosais = await repository.IegutPecIdAsync(id.Value);
+                if (esosais != null) return esosais;
+            }
+            Guid jaunaisId = id.HasValue && id.Value != Guid.Empty
+                ? id.Value
+                : Guid.NewGuid();
             Ieradums ieradums;
             if (atkartosana == IeradumuAtkartosana.Nedela)
             {
-                ieradums = new Ieradums(
-                    Guid.NewGuid(),
-                    nosaukums,
-                    lietotajsID,
-                    apraksts,
-                    atkartosana,
-                    nedelasDienas,
-                    sakumaDatums
-                );
+                ieradums = new Ieradums(jaunaisId, nosaukums, lietotajsID, apraksts, atkartosana, nedelasDienas, sakumaDatums);
             }
             else
             {
-                ieradums = new Ieradums(
-                    Guid.NewGuid(),
-                    nosaukums,
-                    lietotajsID,
-                    apraksts,
-                    atkartosana,
-                    sakumaDatums
-                );
+                ieradums = new Ieradums(jaunaisId, nosaukums, lietotajsID, apraksts, atkartosana, sakumaDatums);
             }
             await repository.PievienotAsync(ieradums);
             return ieradums;

@@ -8,20 +8,34 @@
     x:Name="ArhivetieIeradumiPage"
     x:DataType="viewModels:ArhivetieIeradumiViewModel"
     Title="Arhivētie ieradumi">
-    <CollectionView ItemsSource="{Binding ArhivetieIeradumi}">
+    <CollectionView ItemsSource="{Binding ArhivetieIeradumi}"
+                    Margin="10">
+        <CollectionView.ItemsLayout>
+            <GridItemsLayout Orientation="Vertical" Span="2" />
+        </CollectionView.ItemsLayout>
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="klases:Ieradums">
-                <VerticalStackLayout Padding="10">
-                    <Label Text="{Binding Nosaukums}"
-                           FontSize="20" />
-                    <Label Text="{Binding Apraksts}" />
-                    <Label Text="{Binding Atkartosana,
-                                         StringFormat='Atkārtošanās: {0}'}" />
-                    <Button Text="Atjaunot"
-                            Command="{Binding Source={x:Reference ArhivetieIeradumiPage},
-                                              Path=BindingContext.AtjaunotCommand}"
-                            CommandParameter="{Binding .}" />
-                </VerticalStackLayout>
+                <Border Stroke="#D0D0D0"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="10"
+                        Margin="5">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding Nosaukums}"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding Apraksts}"
+                               FontSize="13"
+                               MaxLines="2"
+                               LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding Atkartosana,StringFormat='Atkārtošanās: {0}'}"
+                               FontSize="12" />
+                        <Button Text="Atjaunot"
+                                Command="{Binding Source={x:Reference ArhivetieIeradumiPage},Path=BindingContext.AtjaunotCommand}"
+                                CommandParameter="{Binding .}" />
+                    </VerticalStackLayout>
+                </Border>
             </DataTemplate>
         </CollectionView.ItemTemplate>
     </CollectionView>

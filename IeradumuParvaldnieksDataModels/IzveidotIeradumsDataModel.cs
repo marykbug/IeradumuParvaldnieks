@@ -6,6 +6,7 @@ namespace IeradumuParvaldnieksDataModels
 {
     public class IzveidotIeradumsDataModel
     {
+        public Guid Id { get; set; }
         public string LietotajsID { get; set; } = "";
         public string Nosaukums { get; set; } = "";
         public string Apraksts { get; set; } = "";

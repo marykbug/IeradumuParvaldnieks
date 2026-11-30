@@ -7,11 +7,11 @@
         "Action": "Start"
       },
       {
-        "Path": "IeradumuParvaldnieksWeb\\IeradumuParvaldnieksWeb.csproj",
+        "Path": "IeradumuParvaldnieksMAUI\\IeradumuParvaldnieksMAUI.csproj",
         "Action": "Start"
       },
       {
-        "Path": "IeradumuParvaldnieksMAUI\\IeradumuParvaldnieksMAUI.csproj",
+        "Path": "IeradumuParvaldnieksWeb\\IeradumuParvaldnieksWeb.csproj",
         "Action": "Start"
       }
     ]

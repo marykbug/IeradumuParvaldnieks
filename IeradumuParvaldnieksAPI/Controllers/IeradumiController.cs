@@ -2,7 +2,6 @@
 using IeradumuParvaldnieksDataModels;
 using IeradumuParvaldnieksKlases;
 using Microsoft.AspNetCore.Mvc;
-
 namespace IeradumuParvaldnieksAPI.Controllers
 {
     [ApiController]
@@ -10,31 +9,24 @@ namespace IeradumuParvaldnieksAPI.Controllers
     public class IeradumiController : ControllerBase
     {
         private readonly IeradumuService service;
-
         public IeradumiController(IeradumuService service)
         {
             this.service = service;
         }
-
         // GET api/ieradumi
         [HttpGet]
         public async Task<ActionResult<List<IeradumsDataModel>>> IegutVisus()
         {
             List<Ieradums> ieradumi =
                 await service.IegutVisusAsync();
-
             List<IeradumsDataModel> rezultats =
                 new List<IeradumsDataModel>();
-
             foreach (Ieradums ieradums in ieradumi)
             {
                 rezultats.Add(ParveidotParDataModel(ieradums));
             }
-
             return Ok(rezultats);
         }
-
-
         // GET api/ieradumi/{id}
         [HttpGet("{id}")]
         public async Task<ActionResult<IeradumsDataModel>> IegutPecId(Guid id)
@@ -43,7 +35,6 @@ namespace IeradumuParvaldnieksAPI.Controllers
             {
                 Ieradums ieradums =
                     await service.IegutPecIdAsync(id);
-
                 return Ok(
                     ParveidotParDataModel(ieradums)
                 );
@@ -53,8 +44,6 @@ namespace IeradumuParvaldnieksAPI.Controllers
                 return NotFound(ex.Message);
             }
         }
-
-
         // POST api/ieradumi
         [HttpPost]
         public async Task<ActionResult<IeradumsDataModel>> Izveidot(
@@ -64,23 +53,19 @@ namespace IeradumuParvaldnieksAPI.Controllers
             {
                 IeradumuAtkartosana atkartosana =
                     ParveidotAtkartosanu(modelis.Atkartosana);
-
                 List<NedelasDienas> dienas =
                     ParveidotNedelasDienas(modelis.NedelasDienas);
-
-                Ieradums ieradums =
-                    await service.IzveidotAsync(
-                        modelis.LietotajsID,
-                        modelis.Nosaukums,
-                        modelis.Apraksts,
-                        atkartosana,
-                        dienas,
-                        modelis.SakumaDatums
-                    );
-
+                Ieradums ieradums = await service.IzveidotAsync(
+                    modelis.LietotajsID,
+                    modelis.Nosaukums,
+                    modelis.Apraksts,
+                    atkartosana,
+                    dienas,
+                    modelis.SakumaDatums,
+                    modelis.Id
+                );
                 IeradumsDataModel rezultats =
                     ParveidotParDataModel(ieradums);
-
                 return CreatedAtAction(
                     nameof(IegutPecId),
                     new { id = ieradums.Id },
@@ -92,8 +77,6 @@ namespace IeradumuParvaldnieksAPI.Controllers
                 return BadRequest(ex.Message);
             }
         }
-
-
         // PUT api/ieradumi/{id}
         [HttpPut("{id}")]
         public async Task<IActionResult> Labot(
@@ -104,10 +87,8 @@ namespace IeradumuParvaldnieksAPI.Controllers
             {
                 IeradumuAtkartosana atkartosana =
                     ParveidotAtkartosanu(modelis.Atkartosana);
-
                 List<NedelasDienas> dienas =
                     ParveidotNedelasDienas(modelis.NedelasDienas);
-
                 await service.LabotAsync(
                     id,
                     modelis.Nosaukums,
@@ -116,7 +97,6 @@ namespace IeradumuParvaldnieksAPI.Controllers
                     dienas,
                     modelis.SakumaDatums
                 );
-
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
@@ -128,8 +108,6 @@ namespace IeradumuParvaldnieksAPI.Controllers
                 return BadRequest(ex.Message);
             }
         }
-
-
         // PUT api/ieradumi/{id}/arhivet
         [HttpPut("{id}/arhivet")]
         public async Task<IActionResult> Arhivet(Guid id)
@@ -145,8 +123,6 @@ namespace IeradumuParvaldnieksAPI.Controllers
                 return NotFound(ex.Message);
             }
         }
-
-
         // POST api/ieradumi/{id}/izpildes
         [HttpPost("{id}/izpildes")]
         public async Task<IActionResult> AtzimetKaIzpilditu(
