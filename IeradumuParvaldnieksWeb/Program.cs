@@ -12,10 +12,12 @@ string apiBaseUrl =
 builder.Services.AddHttpClient<APIIeradumuService>(
     client =>
     {
-        client.BaseAddress =
-            new Uri(apiBaseUrl);
+        client.BaseAddress = new Uri(apiBaseUrl);
+        client.Timeout = TimeSpan.FromSeconds(5);
     }
 );
+builder.Services.AddScoped<WebIeradumuStorageService>();
+builder.Services.AddScoped<WebIeradumuSyncService>();
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

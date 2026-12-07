@@ -5,13 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Pievieno kontrolierus.
 builder.Services.AddControllers();
-
-// Pievieno OpenAPI.
 builder.Services.AddOpenApi();
 
-// Pieslēdz SQL Server datubāzi.
 string connectionString =
     builder.Configuration.GetConnectionString("IeradumuDatubaze")
     ?? throw new InvalidOperationException(
@@ -23,27 +19,27 @@ builder.Services.AddDbContext<IeradumuDbContext>(
         options.UseSqlServer(connectionString)
 );
 
-// Izmanto datubāzes glabātuvi.
 builder.Services.AddScoped<
     IIeradumuRepository,
     DatubazesIeradumuRepository>();
 
-// Aplikācijas slāņa serviss.
 builder.Services.AddScoped<IeradumuService>();
 
 var app = builder.Build();
 
-// Ja datubāze ir tukša, pievieno testa datus.
-using (IServiceScope scope =
-       app.Services.CreateScope())
+// Automātiski izveido datubāzi un pielieto visas migrācijas.
+using (IServiceScope scope = app.Services.CreateScope())
 {
+    IeradumuDbContext dbContext =
+        scope.ServiceProvider
+            .GetRequiredService<IeradumuDbContext>();
+
+    await dbContext.Database.MigrateAsync();
     IIeradumuRepository repository =
         scope.ServiceProvider
             .GetRequiredService<IIeradumuRepository>();
-
     var ieradumi =
         await repository.IegutVisusAsync();
-
     if (ieradumi.Count == 0)
     {
         var testaIeradumi =
@@ -51,20 +47,17 @@ using (IServiceScope scope =
 
         foreach (var ieradums in testaIeradumi)
         {
-            await repository.PievienotAsync(
-                ieradums
-            );
+            await repository.PievienotAsync(ieradums);
         }
     }
 }
-
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-
-app.UseHttpsRedirection();
-
+else
+{
+    app.UseHttpsRedirection();
+}
 app.MapControllers();
-
 app.Run();

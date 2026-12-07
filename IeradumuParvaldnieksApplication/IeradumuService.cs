@@ -91,6 +91,12 @@ namespace IeradumuParvaldnieksApplication
             DateOnly datums)
         {
             Ieradums ieradums = await IegutPecIdAsync(id);
+
+            if (ieradums.Izpildes.Any(x => x.Datums == datums))
+            {
+                return;
+            }
+
             ieradums.AtzimetKaIzpilditu(datums);
             await repository.SaglabatAsync(ieradums);
         }
@@ -103,11 +109,14 @@ namespace IeradumuParvaldnieksApplication
         }
         public async Task AtjaunotNoArhivaAsync(Guid id)
         {
-            Ieradums ieradums =
-                await IegutPecIdAsync(id);
+            Ieradums ieradums = await IegutPecIdAsync(id);
+
+            if (ieradums.Status == IeradumuStatus.Aktivs)
+            {
+                return;
+            }
 
             ieradums.AtjaunotNoArhiva();
-
             await repository.SaglabatAsync(ieradums);
         }
     }

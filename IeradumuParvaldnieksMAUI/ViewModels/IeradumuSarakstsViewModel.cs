@@ -17,6 +17,7 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
         private readonly IIeradumuStorageService storageService;
         private readonly IeradumuSyncService syncService;
         private bool sinhronizacijaNotiek;
+        private bool apiNepieejamibasZinaParadita;
         public Command JaunsIeradumsCommand { get; }
         public Command ArhivetieIeradumiCommand { get; }
         public IeradumuSarakstsViewModel()
@@ -51,8 +52,21 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
         public async Task IeladetDatusAsync()
         {
             await IeladetLokaliAsync();
+
             if (Connectivity.Current.NetworkAccess == NetworkAccess.Internet)
+            {
                 await SinhronizetUnAtjaunotAsync();
+            }
+            else if (!apiNepieejamibasZinaParadita)
+            {
+                apiNepieejamibasZinaParadita = true;
+
+                await Shell.Current.DisplayAlertAsync(
+                    "Bezsaistes režīms",
+                    "Nav interneta savienojuma. Lietotne turpinās strādāt.",
+                    "Labi"
+                );
+            }
         }
         private async Task IeladetLokaliAsync()
         {
@@ -72,15 +86,38 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
         {
             if (sinhronizacijaNotiek)
                 return;
+
             sinhronizacijaNotiek = true;
+
             try
             {
-                await syncService.SinhronizetAsync();
+                bool sinhronizets =
+                    await syncService.SinhronizetAsync();
+
+                if (!sinhronizets &&
+                    !apiNepieejamibasZinaParadita)
+                {
+                    apiNepieejamibasZinaParadita = true;
+
+                    await Shell.Current.DisplayAlertAsync(
+                        "Bezsaistes režīms",
+                        "API pašlaik nav pieejams. Lietotne turpinās strādāt.",
+                        "Labi"
+                    );
+                }
+
+                if (sinhronizets)
+                {
+                    apiNepieejamibasZinaParadita = false;
+                }
+
                 await IeladetLokaliAsync();
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("Sinhronizācijas kļūda: " + ex.Message);
+                System.Diagnostics.Debug.WriteLine(
+                    "Sinhronizācijas kļūda: " + ex.Message
+                );
             }
             finally
             {

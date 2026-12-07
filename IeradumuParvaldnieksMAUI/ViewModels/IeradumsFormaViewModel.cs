@@ -153,8 +153,8 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
                         bool sinhronizets = await syncService.SinhronizetAsync();
 
                         pazinojums = sinhronizets
-                            ? "Ieradums saglabāts un veiksmīgi sinhronizēts ar serveri."
-                            : "Ieradums saglabāts ierīcē. API pašlaik nav pieejams. Sinhronizācija notiks vēlāk.";
+                            ? "Ieradums saglabāts."
+                            : "Ieradums saglabāts ierīcē. API pašlaik nav pieejams.";
                     }
                     catch (Exception ex)
                     {
@@ -163,7 +163,7 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
                 }
                 else
                 {
-                    pazinojums = "Ieradums saglabāts ierīcē. Sinhronizācija notiks, kad būs pieejams API.";
+                    pazinojums = "Ieradums saglabāts ierīcē.";
                 }
                 await Shell.Current.DisplayAlertAsync("Saglabāts", pazinojums, "Labi");
                 await Shell.Current.Navigation.PopAsync();

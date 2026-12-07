@@ -1,9 +1,17 @@
 ﻿@page "/ieradumi/{Id:guid}"
+
 @using IeradumuParvaldnieksDataModels
+@using IeradumuParvaldnieksWeb.Models
 @using IeradumuParvaldnieksWeb.Services
-@inject APIIeradumuService ApiService
+@using Microsoft.JSInterop
+
+@inject WebIeradumuStorageService StorageService
+@inject WebIeradumuSyncService SyncService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+
 <PageTitle>Ieraduma detaļas</PageTitle>
+
 @if (ielade)
 {
     <p>Ielādē ieraduma datus...</p>
@@ -13,6 +21,7 @@ else if (!string.IsNullOrWhiteSpace(kluda))
     <div class="alert alert-danger">
         @kluda
     </div>
+
     <button class="btn btn-secondary"
             @onclick="Atgriezties">
         Atpakaļ
@@ -23,6 +32,7 @@ else if (ieradums == null)
     <div class="alert alert-warning">
         Ieradums nav atrasts.
     </div>
+
     <button class="btn btn-secondary"
             @onclick="Atgriezties">
         Atpakaļ
@@ -31,20 +41,24 @@ else if (ieradums == null)
 else
 {
     <h1>@ieradums.Nosaukums</h1>
+
     <div class="card mb-3">
         <div class="card-body">
             <p>
                 <strong>Apraksts:</strong>
                 @ieradums.Apraksts
             </p>
+
             <p>
                 <strong>Atkārtošanās:</strong>
                 @ieradums.Atkartosana
             </p>
+
             <p>
                 <strong>Sākuma datums:</strong>
                 @ieradums.SakumaDatums.ToString("dd.MM.yyyy")
             </p>
+
             @if (ieradums.Atkartosana == "Nedela" &&
                  ieradums.NedelasDienas.Count > 0)
             {
@@ -53,24 +67,25 @@ else
                     @string.Join(", ", ieradums.NedelasDienas)
                 </p>
             }
+
             <p>
                 <strong>Statuss:</strong>
                 @ieradums.Status
             </p>
+
             <p>
                 <strong>Izveidots:</strong>
-                @ieradums.Izveidots
-                .ToLocalTime()
-                .ToString("dd.MM.yyyy HH:mm")
+                @(ieradums.Izveidots.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
             </p>
+
             <p>
                 <strong>Labots:</strong>
-                @ieradums.Labots
-                .ToLocalTime()
-                .ToString("dd.MM.yyyy HH:mm")
+                @(ieradums.Labots.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
             </p>
+
             <p>
                 <strong>Šodien:</strong>
+
                 @if (!ieradums.IrIzpildesDienaSodien)
                 {
                     <span class="badge bg-info">
@@ -92,6 +107,7 @@ else
             </p>
         </div>
     </div>
+
     @if (!ieradums.IrIzpildesDienaSodien &&
          ieradums.Status != "Arhivets")
     {
@@ -99,66 +115,72 @@ else
             Šodien šis ieradums nav jāizpilda.
         </div>
     }
+
     @if (!string.IsNullOrWhiteSpace(darbibasZina))
     {
         <div class="alert alert-success">
             @darbibasZina
         </div>
     }
+
     <div class="d-flex gap-2 flex-wrap">
         <button class="btn btn-secondary"
                 @onclick="Atgriezties">
             Atpakaļ
         </button>
+
         @if (ieradums.Status != "Arhivets")
         {
             <button class="btn btn-primary"
                     @onclick="Labot">
                 Labot
             </button>
-            <button class="btn btn-success"
-                    disabled="@(!ieradums.IrIzpildesDienaSodien ||
-                                ieradums.IrIzpilditsSodien)"
-                    @onclick="AtzimetKaIzpilditu">
 
+            <button class="btn btn-success"
+                    disabled="@darbibaNotiek"
+                    @onclick="AtzimetKaIzpilditu">
                 @if (!ieradums.IrIzpildesDienaSodien)
                 {
-                    <span>
-                        Šodien nav plānots
-                    </span>
+                    <span>Šodien nav plānots</span>
                 }
                 else if (ieradums.IrIzpilditsSodien)
                 {
-                    <span>
-                        Jau izpildīts šodien
-                    </span>
+                    <span>Jau izpildīts šodien</span>
                 }
                 else
                 {
-                    <span>
-                        Atzīmēt kā izpildītu
-                    </span>
+                    <span>Atzīmēt kā izpildītu</span>
                 }
             </button>
+
             <button class="btn btn-danger"
+                    disabled="@darbibaNotiek"
                     @onclick="Arhivet">
                 Arhivēt
             </button>
         }
     </div>
 }
-@code
-{
+
+@code {
     [Parameter]
     public Guid Id { get; set; }
+
     private IeradumsDataModel? ieradums;
     private bool ielade = true;
+    private bool darbibaNotiek;
     private string kluda = "";
     private string darbibasZina = "";
-    protected override async Task OnParametersSetAsync()
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!firstRender)
+            return;
+
         await IeladetIeradumu();
+        StateHasChanged();
     }
+
     private async Task IeladetIeradumu()
     {
         ielade = true;
@@ -167,89 +189,176 @@ else
         try
         {
             ieradums =
-                await ApiService.IegutPecIdAsync(Id);
+                await StorageService.IegutIeradumuAsync(Id);
+
+            if (ieradums == null)
+            {
+                bool sinhronizets =
+                    await SyncService.SinhronizetAsync();
+
+                if (sinhronizets)
+                {
+                    ieradums =
+                        await StorageService
+                            .IegutIeradumuAsync(Id);
+                }
+            }
 
             if (ieradums == null)
             {
                 kluda = "Ieradums nav atrasts.";
             }
         }
-        catch (HttpRequestException)
-        {
-            kluda =
-                "Neizdevās izveidot savienojumu ar API.";
-        }
         catch (Exception ex)
         {
-            kluda = ex.Message;
+            kluda =
+                "Neizdevās ielādēt ieradumu: " +
+                ex.Message;
         }
         finally
         {
             ielade = false;
         }
     }
+
     private async Task AtzimetKaIzpilditu()
     {
-        if (ieradums == null)
+        if (ieradums == null ||
+            darbibaNotiek ||
+            !ieradums.IrIzpildesDienaSodien ||
+            ieradums.IrIzpilditsSodien)
         {
             return;
         }
 
+        darbibaNotiek = true;
         kluda = "";
         darbibasZina = "";
+
         try
         {
-            await ApiService.AtzimetKaIzpildituAsync(
-                ieradums.Id
-            );
+            DateOnly sodien =
+                DateOnly.FromDateTime(
+                    DateTime.Today
+                );
 
-            darbibasZina =
-                "Ieradums atzīmēts kā izpildīts.";
+            ieradums.IrIzpilditsSodien = true;
+            ieradums.Labots = DateTimeOffset.UtcNow;
 
-            await IeladetIeradumu();
-        }
-        catch (HttpRequestException)
-        {
-            kluda =
-                "Neizdevās izveidot savienojumu ar API.";
+            IeradumuPendingChange izmaina =
+                new IeradumuPendingChange
+                {
+                    IeradumsId = ieradums.Id,
+                    Veids =
+                        IeradumuIzmainuVeids.Izpildit,
+                    IzpildesDatums = sodien
+                };
+
+            await StorageService
+                .SaglabatIeradumuUnIzmainuAsync(
+                    ieradums,
+                    izmaina
+                );
+
+            bool sinhronizets =
+                await SyncService.SinhronizetAsync();
+
+            if (sinhronizets)
+            {
+                ieradums =
+                    await StorageService
+                        .IegutIeradumuAsync(Id);
+
+                darbibasZina =
+                    "Ieradums atzīmēts kā izpildīts.";
+            }
+            else
+            {
+                darbibasZina =
+                    "Ieradums atzīmēts kā izpildīts lokāli.";
+            }
         }
         catch (Exception ex)
         {
-            kluda = ex.Message;
+            kluda =
+                "Neizdevās atzīmēt ieradumu kā izpildītu: " +
+                ex.Message;
+        }
+        finally
+        {
+            darbibaNotiek = false;
         }
     }
+
     private async Task Arhivet()
     {
-        if (ieradums == null)
+        if (ieradums == null ||
+            darbibaNotiek)
         {
             return;
         }
 
+        darbibaNotiek = true;
         kluda = "";
+
         try
         {
-            await ApiService.ArhivetAsync(
-                ieradums.Id
-            );
+            ieradums.Status = "Arhivets";
+            ieradums.Labots = DateTimeOffset.UtcNow;
+
+            IeradumuPendingChange izmaina =
+                new IeradumuPendingChange
+                {
+                    IeradumsId = ieradums.Id,
+                    Veids =
+                        IeradumuIzmainuVeids.Arhivet
+                };
+
+            await StorageService
+                .SaglabatIeradumuUnIzmainuAsync(
+                    ieradums,
+                    izmaina
+                );
+
+            bool sinhronizets =
+                await SyncService.SinhronizetAsync();
+
+            if (sinhronizets)
+            {
+                await JS.InvokeVoidAsync(
+                    "alert",
+                    "Ieradums arhivēts."
+                );
+            }
+            else
+            {
+                await JS.InvokeVoidAsync(
+                    "alert",
+                    "Ieradums arhivēts lokāli."
+                );
+            }
 
             Navigation.NavigateTo("/");
         }
-        catch (HttpRequestException)
-        {
-            kluda =
-                "Neizdevās izveidot savienojumu ar API.";
-        }
         catch (Exception ex)
         {
-            kluda = ex.Message;
+            kluda =
+                "Neizdevās arhivēt ieradumu: " +
+                ex.Message;
+        }
+        finally
+        {
+            darbibaNotiek = false;
         }
     }
+
     private void Labot()
     {
         Navigation.NavigateTo(
             $"/ieradumi/{Id}/labot"
         );
     }
+
     private void Atgriezties()
     {
         Navigation.NavigateTo("/");

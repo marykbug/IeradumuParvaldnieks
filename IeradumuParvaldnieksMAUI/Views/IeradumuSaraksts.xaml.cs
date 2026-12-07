@@ -1,10 +1,10 @@
 using IeradumuParvaldnieksKlases;
 using IeradumuParvaldnieksMAUI.ViewModels;
-
 namespace IeradumuParvaldnieksMAUI.Views;
-
 public partial class IeradumuSaraksts : ContentPage
 {
+    private bool ieladeNotiek;
+
     public IeradumuSaraksts()
     {
         InitializeComponent();
@@ -37,9 +37,31 @@ public partial class IeradumuSaraksts : ContentPage
     {
         base.OnAppearing();
 
-        if (BindingContext is IeradumuSarakstsViewModel viewModel)
+        if (ieladeNotiek)
         {
-            await viewModel.IeladetDatusAsync();
+            return;
+        }
+
+        ieladeNotiek = true;
+
+        try
+        {
+            if (BindingContext is IeradumuSarakstsViewModel viewModel)
+            {
+                await viewModel.IeladetDatusAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync(
+                "Kļūda",
+                "Lietotni neizdevās inicializēt: " + ex.Message,
+                "Labi"
+            );
+        }
+        finally
+        {
+            ieladeNotiek = false;
         }
     }
 }

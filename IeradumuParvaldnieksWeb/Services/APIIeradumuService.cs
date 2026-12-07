@@ -73,16 +73,23 @@ namespace IeradumuParvaldnieksWeb.Services
                 );
             await ParbauditAtbildi(response);
         }
+        public async Task AtzimetKaIzpildituAsync(Guid id)
+        {
+            await AtzimetKaIzpildituAsync(
+                id,
+                DateOnly.FromDateTime(DateTime.Today)
+            );
+        }
+
         public async Task AtzimetKaIzpildituAsync(
-            Guid id)
+            Guid id,
+            DateOnly datums)
         {
             AtzimetIzpildiDataModel modelis =
                 new AtzimetIzpildiDataModel
                 {
                     IeradumsID = id,
-                    Datums = DateOnly.FromDateTime(
-                        DateTime.Today
-                    )
+                    Datums = datums
                 };
             HttpResponseMessage response =
                 await httpClient.PostAsJsonAsync(

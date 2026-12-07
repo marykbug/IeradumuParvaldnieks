@@ -13,7 +13,8 @@ namespace IeradumuParvaldnieksMAUI.Services
         {
             httpClient = new HttpClient
             {
-                BaseAddress = new Uri("http://localhost:5118/")
+                BaseAddress = new Uri("http://localhost:5118/"),
+                Timeout = TimeSpan.FromSeconds(5)
             };
         }
 

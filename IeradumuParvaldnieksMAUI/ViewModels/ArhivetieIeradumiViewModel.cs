@@ -84,7 +84,7 @@ namespace IeradumuParvaldnieksMAUI.ViewModels
                 _ = SinhronizetFonāAsync();
                 await Shell.Current.DisplayAlertAsync(
                     "Atjaunots",
-                    "Ieradums veiksmīgi atjaunots. Izmaiņas tiks sinhronizētas ar serveri.",
+                    "Ieradums veiksmīgi atjaunots.",
                     "Labi"
                 );
             }
