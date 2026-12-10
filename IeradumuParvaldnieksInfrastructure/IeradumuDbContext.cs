@@ -12,9 +12,28 @@ namespace IeradumuParvaldnieksInfrastructure
         public DbSet<IeradumsEntity> Ieradumi { get; set; }
         public DbSet<IeradumaIzpildeEntity> IeradumaIzpildes { get; set; }
         public DbSet<IeradumaNedelasDienaEntity> IeradumaNedelasDienas { get; set; }
+        public DbSet<LietotajsEntity> Lietotaji { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Lietotajs
+            modelBuilder.Entity<LietotajsEntity>()
+                .HasKey(l => l.Id);
+
+            modelBuilder.Entity<LietotajsEntity>()
+                .Property(l => l.Lietotajvards)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<LietotajsEntity>()
+                .HasIndex(l => l.Lietotajvards)
+                .IsUnique();
+
+            modelBuilder.Entity<LietotajsEntity>()
+                .Property(l => l.ParolesHash)
+                .IsRequired();
+
             // Ieradums
             modelBuilder.Entity<IeradumsEntity>()
                 .HasKey(i => i.Id);

@@ -94,6 +94,32 @@ namespace IeradumuParvaldnieksInfrastructure.Migrations
                     b.ToTable("Ieradumi");
                 });
 
+            modelBuilder.Entity("IeradumuParvaldnieksInfrastructure.LietotajsEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("Izveidots")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Lietotajvards")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ParolesHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Lietotajvards")
+                        .IsUnique();
+
+                    b.ToTable("Lietotaji");
+                });
+
             modelBuilder.Entity("IeradumuParvaldnieksInfrastructure.IeradumaIzpildeEntity", b =>
                 {
                     b.HasOne("IeradumuParvaldnieksInfrastructure.IeradumsEntity", "Ieradums")

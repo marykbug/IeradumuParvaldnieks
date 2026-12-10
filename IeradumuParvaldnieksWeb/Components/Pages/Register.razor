@@ -1,0 +1,170 @@
+﻿@page "/register"
+
+@using IeradumuParvaldnieksDataModels
+@using IeradumuParvaldnieksWeb.Services
+
+@inject AuthApiService AuthApi
+@inject NavigationManager Navigation
+
+<PageTitle>Reģistrēties</PageTitle>
+
+<h1>Reģistrēties</h1>
+
+<p class="text-muted">
+    Izveido savu kontu, lai sāktu izmantot ieradumu pārvaldnieku.
+</p>
+
+@if (!string.IsNullOrWhiteSpace(kluda))
+{
+    <div class="alert alert-danger">
+        @kluda
+    </div>
+}
+
+@if (registrets)
+{
+    <div class="alert alert-success">
+        Reģistrācija veiksmīga! Tagad vari ielogoties.
+    </div>
+
+    <button class="btn btn-primary"
+            @onclick="IetUzIelogosanos">
+        Ielogoties
+    </button>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">
+            Lietotājvārds
+        </label>
+
+        <input class="form-control"
+               @bind="lietotajvards"
+               disabled="@ielade"
+               autocomplete="username" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">
+            Parole
+        </label>
+
+        <input class="form-control"
+               type="password"
+               @bind="parole"
+               disabled="@ielade"
+               autocomplete="new-password" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">
+            Atkārtot paroli
+        </label>
+
+        <input class="form-control"
+               type="password"
+               @bind="paroleAtkārtoti"
+               disabled="@ielade"
+               autocomplete="new-password" />
+    </div>
+
+    <div class="mt-4">
+        <button class="btn btn-primary"
+                disabled="@ielade"
+                @onclick="Registret">
+
+            @if (ielade)
+            {
+                <span>Reģistrē...</span>
+            }
+            else
+            {
+                <span>Reģistrēties</span>
+            }
+        </button>
+    </div>
+
+    <div class="mt-3">
+        <span>Jau ir konts?</span>
+        <a href="/login">Ielogoties</a>
+    </div>
+}
+
+@code {
+    private string lietotajvards = "";
+    private string parole = "";
+    private string paroleAtkārtoti = "";
+
+    private bool ielade;
+    private bool registrets;
+    private string kluda = "";
+
+    private async Task Registret()
+    {
+        kluda = "";
+
+        if (string.IsNullOrWhiteSpace(lietotajvards))
+        {
+            kluda = "Ievadiet lietotājvārdu.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(parole))
+        {
+            kluda = "Ievadiet paroli.";
+            return;
+        }
+
+        if (parole.Length < 6)
+        {
+            kluda = "Parolei jābūt vismaz 6 rakstzīmes garai.";
+            return;
+        }
+
+        if (parole != paroleAtkārtoti)
+        {
+            kluda = "Paroles nesakrīt.";
+            return;
+        }
+
+        try
+        {
+            ielade = true;
+
+            RegistracijaDataModel modelis =
+                new RegistracijaDataModel
+                {
+                    Lietotajvards = lietotajvards.Trim(),
+                    Parole = parole
+                };
+
+            await AuthApi.RegistretAsync(modelis);
+
+            registrets = true;
+        }
+        catch (HttpRequestException)
+        {
+            kluda =
+                "Neizdevās izveidot savienojumu ar API.";
+        }
+        catch (TaskCanceledException)
+        {
+            kluda =
+                "API neatbild. Mēģiniet vēlreiz.";
+        }
+        catch (Exception ex)
+        {
+            kluda = ex.Message;
+        }
+        finally
+        {
+            ielade = false;
+        }
+    }
+
+    private void IetUzIelogosanos()
+    {
+        Navigation.NavigateTo("/login");
+    }
+}

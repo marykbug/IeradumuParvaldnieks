@@ -9,6 +9,7 @@ string apiBaseUrl =
         "API adrese nav norādīta."
     );
 
+// Ieradumu API serviss
 builder.Services.AddHttpClient<APIIeradumuService>(
     client =>
     {
@@ -16,8 +17,22 @@ builder.Services.AddHttpClient<APIIeradumuService>(
         client.Timeout = TimeSpan.FromSeconds(5);
     }
 );
+
+// Autentifikācijas API serviss
+builder.Services.AddHttpClient<AuthApiService>(
+    client =>
+    {
+        client.BaseAddress = new Uri(apiBaseUrl);
+        client.Timeout = TimeSpan.FromSeconds(5);
+    }
+);
+
+// Lokālā datu glabāšana un sinhronizācija
 builder.Services.AddScoped<WebIeradumuStorageService>();
 builder.Services.AddScoped<WebIeradumuSyncService>();
+builder.Services.AddScoped<WebAuthStorageService>();
+builder.Services.AddScoped<WebAuthStateService>();
+
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -28,15 +43,20 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+
+app.UseStatusCodePagesWithReExecute(
+    "/not-found",
+    createScopeForStatusCodePages: true
+);
+
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
