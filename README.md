@@ -1,88 +1,96 @@
-# IeradumuParvaldnieks
-Ieradumu pārvaldnieks ir .NET 10 vidē izstrādāta sistēma personīgo ieradumu plānošanai, izpildes uzskaitei un datu sinhronizācijai starp vairākām ierīcēm.
+# Ieradumu pārvaldnieks
 
-Risinājums balstās uz klientu–servera arhitektūru, kurā centrālo loģiku un datu glabāšanu nodrošina ASP.NET Core Web API ar SQL Server LocalDB datubāzi, savukārt lietotāja saskarni veido divi neatkarīgi klienti — Blazor Web lietotne un .NET MAUI lietotne Windows videi. Abi klienti ir veidoti pēc offline-first principa: lietotājs var turpināt darbu arī tad, ja savienojums ar serveri ir pārtrūcis, bet visas veiktās izmaiņas tiek saglabātas lokāli un automātiski nosūtītas uz API, tiklīdz savienojums atjaunojas.
+**Ieradumu pārvaldnieks** ir `.NET 10` vidē izstrādāta lietotņu sistēma personīgo ieradumu plānošanai, izpildes uzskaitei un datu sinhronizācijai starp vairākām ierīcēm.
 
-## Lietotāju pārvaldība un datu drošība
-Sistēma atbalsta vairākus lietotājus, un katrs konts ir pilnībā izolēts gan servera, gan klienta pusē. Lietotājs var reģistrēt jaunu kontu (lietotājvārdam jābūt unikālam, bet parolei — vismaz 6 rakstzīmes garai), pieslēgties sistēmai, saglabāt aktīvo sesiju un izrakstīties.
+Risinājums balstās uz klientu–servera arhitektūru, kur centrālo loģiku un datu glabāšanu nodrošina **ASP.NET Core Web API** ar **SQL Server LocalDB** datubāzi, savukārt lietotāja saskarni veido divi neatkarīgi klienti — **Blazor Web** lietotne un **.NET MAUI** lietotne Windows videi. Abi klienti ir veidoti pēc *offline-first* principa: darbu var turpināt arī bez aktīva savienojuma ar serveri, bet visas izmaiņas tiek saglabātas lokāli un automātiski nosūtītas uz API, tiklīdz savienojums atjaunojas.
 
-Paroles datubāzē nekad netiek glabātas atklātā tekstā — pirms saglabāšanas tās tiek apstrādātas ar PasswordHasher. Veiksmīgas autentifikācijas gadījumā API izsniedz JWT (JSON Web Token) marķieri, kuru klients pievieno katram turpmākajam pieprasījumam galvenē Authorization: Bearer <JWT>.
+---
 
-Visi ieradumu API galapunkti ir aizsargāti ar autorizāciju; neautentificēti pieprasījumi saņem statusu 401 Unauthorized. Serveris lietotāja identitāti vienmēr nolasa no JWT NameIdentifier lauka, nevis no klienta sūtītajiem parametriem. Katram ieradumam datubāzē ir piesaistīts LietotajsID, un jebkura darbība (apskate, rediģēšana, arhivēšana vai izpildes atzīmēšana) vispirms pārbauda piederību konkrētajam lietotājam. Pat zinot cita lietotāja ieraduma ID, tam nav iespējams piekļūt ar tiešu API pieprasījumu.
+## Klientu un komponentu pārskats
 
-## Ieradumu pārvaldības funkcionalitāte
-Lietotājs sistēmā var veikt pilnu ieradumu dzīves cikla pārvaldību:
+| Komponents | Tehnoloģija | Datu un sesijas glabāšana | Galvenā loma |
+| :--- | :--- | :--- | :--- |
+| **Backend API** | ASP.NET Core Web API | SQL Server LocalDB (`IeradumuParvaldnieksDb`) | Autentifikācija, datu izolācija, REST galapunkti |
+| **Web klients** | Blazor Web | `IndexedDB` (dati), `localStorage` (JWT) | Pārlūkprogrammas saskarne ar bezsaistes kešatmiņu |
+| **Desktop klients** | .NET MAUI (Windows) | Lokālie `.json` faili, `SecureStorage` (JWT) | Darbvirsmas lietotne ar šifrētu sesijas glabātuvi |
 
-Izveide un rediģēšana: Veidojot ieradumu, norāda nosaukumu, aprakstu, sākuma datumu un atkārtošanās biežumu (katru dienu, nedēļu, mēnesi vai gadu). Izvēloties nedēļas režīmu, jāatzīmē vismaz viena konkrēta nedēļas diena. Visus šos parametrus vēlāk var rediģēt, un pēc saglabāšanas automātiski atjaunojas pēdējo izmaiņu laiks.
+---
 
-Detaļu apskate: Katram ieradumam ir pieejams detalizēts skats ar pamatinformāciju, statusu, izveides un rediģēšanas laiku, kā arī norādi par to, vai uzdevums ir jāizpilda šodien un vai tas jau ir izdarīts.
+## Galvenā funkcionalitāte
 
-Izpildes uzskaite un grafika validācija: Ieradumu var atzīmēt kā izpildītu konkrētā datumā, un šie dati veido izpildes vēsturi. Sistēma pārbauda atbilstību grafikam — piemēram, ja ieradums ieplānots tikai pirmdienās un trešdienās, to nebūs iespējams atzīmēt kā izpildītu otrdienā.
+### 1. Lietotāju pārvaldība un datu drošība
+Sistēma atbalsta vairākus lietotājus, un katra konta dati ir pilnībā izolēti gan servera, gan klienta lokālās glabāšanas līmenī.
 
-Arhivēšana: Neaktuālus ieradumus var pārvietot uz arhīvu. Tie pazūd no ikdienas aktīvo uzdevumu saraksta, taču paliek datubāzē un jebkurā brīdī ir atjaunojami.
+* **Konta darbības:** Reģistrācija (lietotājvārdam jābūt unikālam, parolei — vismaz 6 rakstzīmes garai), pieslēgšanās, saglabātās sesijas automātiska atjaunošana un izrakstīšanās.
+* **Paroļu aizsardzība:** Paroles datubāzē netiek glabātas atklātā tekstā — pirms saglabāšanas tās tiek apstrādātas ar `PasswordHasher`.
+* **JWT autorizācija:** Pēc veiksmīgas autentifikācijas API izsniedz JWT (*JSON Web Token*) marķieri, kuru klients pievieno katram pieprasījumam galvenē `Authorization: Bearer <JWT>`. Visi ieradumu API galapunkti ir aizsargāti; neautentificēti pieprasījumi saņem statusu `401 Unauthorized`.
+* **Datu izolācija:** Serveris lietotāja identitāti vienmēr nolasa no JWT `NameIdentifier` lauka, nevis no klienta sūtītajiem parametriem. Katram ieradumam datubāzē ir piesaistīts `LietotajsID`, un jebkura darbība pārbauda tā piederību. Zināt cita lietotāja ieraduma ID nepietiek, lai tam piekļūtu ar tiešu API pieprasījumu.
 
-## Klientu lietotnes un bezsaistes režīms
-Gan Web, gan MAUI klients nodrošina vienādu pamatfunkcionalitāti: reģistrāciju, pieslēgšanos ar sesijas saglabāšanu, aktīvo un arhivēto ieradumu pārvaldību, izpildes atzīmēšanu un sinhronizāciju ar serveri. Atšķiras tikai lokālās glabāšanas mehānismi katrā platformā.
+### 2. Ieradumu pārvaldība
+* **Izveide un rediģēšana:** Norāda nosaukumu, aprakstu, sākuma datumu un atkārtošanās biežumu (*katru dienu*, *katru nedēļu*, *katru mēnesi* vai *katru gadu*). Izvēloties nedēļas režīmu, jāatzīmē vismaz viena nedēļas diena. Pēc jebkuras rediģēšanas automātiski atjaunojas pēdējo izmaiņu laiks.
+* **Detaļu apskate:** Attēlo pamatinformāciju, statusu, izveides un pēdējās rediģēšanas laiku, kā arī norādi par to, vai ieradums ir jāizpilda šodien un vai tas jau ir izdarīts.
+* **Izpildes atzīmēšana un validācija:** Ieradumu var atzīmēt kā izpildītu konkrētā datumā, saglabājot izpildes vēsturi. Sistēma pārbauda atbilstību grafikam — piemēram, ja nedēļas ieradums ieplānots tikai pirmdienās un trešdienās, to nevar atzīmēt kā izpildītu otrdienā.
+* **Arhivēšana:** Neaktuālus ieradumus var pārvietot uz arhīvu. Tie pazūd no aktīvo uzdevumu saraksta, taču paliek sistēmā un jebkurā brīdī ir atjaunojami.
 
-### Blazor Web lietotne
-Web saskarne galvenajā lapā attēlo pieslēgtā lietotāja vārdu un liedz neautentificētiem apmeklētājiem atvērt pārvaldības skatus. Autentifikācijas dati un JWT marķieris tiek glabāti pārlūkprogrammas localStorage, savukārt paši ieradumi un vēl nenosūtīto izmaiņu rinda — pārlūkprogrammas IndexedDB datubāzē.
+---
 
-Ja iepriekš saglabātais JWT marķieris joprojām ir derīgs, lietotni var atvērt un izmantot arī bez interneta vai API savienojuma. Visi IndexedDB ieraksti tiek filtrēti pēc lietotāja ID, tāpēc vienā pārlūkprogrammā strādājošu dažādu lietotāju dati nepārklājas un sinhronizācijas laikā netiek pārrakstīti.
+## Bezsaistes režīms un sinhronizācija
 
-## .NET MAUI lietotne (Windows)
-Darbvirsmas klients ir konfigurēts darbam ar Windows Machine mērķi (demonstrācijai nav nepieciešama fiziska Android vai iOS ierīce). Sesijas informāciju — JWT marķieri, tā derīguma termiņu, lietotāja ID un lietotājvārdu — lietotne glabā šifrētā veidā, izmantojot SecureStorage. Pārstartējot programmu, derīga sesija tiek atjaunota automātiski, bet beigušās sesijas gadījumā lietotājs tiek novirzīts uz pieslēgšanās skatu.
+Gan Blazor Web, gan .NET MAUI klientā ir iebūvēts vienots sinhronizācijas mehānisms darbībai nestabila tīkla savienojuma apstākļos.
 
-Lokālie ieradumi un gaidošās izmaiņas tiek saglabātas atsevišķos JSON failos katram lietotājam:
+### Lokālā datu nodalīšana
+* **Blazor Web:** Galvenajā lapā tiek attēlots pieslēgtā lietotāja vārds, un neautentificēti lietotāji nevar piekļūt pārvaldības lapām. Visi `IndexedDB` ieraksti tiek filtrēti pēc lietotāja ID, tāpēc vienā pārlūkprogrammā strādājošu dažādu lietotāju dati nepārklājas un sinhronizācijas laikā netiek pārrakstīti.
+* **.NET MAUI:** JWT marķieris, tā derīguma termiņš, lietotāja ID un lietotājvārds tiek glabāti `SecureStorage`. Ja sesija beigusies, lietotājs tiek novirzīts uz pieslēgšanās skatu. Ieradumi un gaidošās izmaiņas tiek saglabātas atsevišķos failos katram lietotājam:
+  * `ieradumi_<lietotaja-id>.json`
+  * `pendingchanges_<lietotaja-id>.json`
 
-ieradumi_<lietotaja-id>.json
+> **Piezīme:** `.NET MAUI` lietotne šajā projektā ir konfigurēta darbam ar *Windows Machine* mērķi — projekta demonstrācijai fiziska Android vai iOS ierīce nav nepieciešama.
 
-pendingchanges_<lietotaja-id>.json
+### Sinhronizācijas darbības secība
+Ja API nav sasniedzams, lietotāja darbība (izveide, rediģēšana, izpildes atzīme, arhivēšana vai atjaunošana) tiek izpildīta lokāli un pievienota gaidošo izmaiņu rindai. Kad savienojums ar API atjaunojas:
 
-Šāda failu dalīšana novērš situāciju, ka viena lietotāja lokālie dati kļūst redzami citam kontam tajā pašā datorā.
+1. Gaidošās izmaiņas tiek sakārtotas hronoloģiskā secībā pēc to izveides laika.
+2. Izmaiņas secīgi tiek nosūtītas uz serveri, un veiksmīgi apstrādātie ieraksti tiek dzēsti no rindas.
+3. No API tiek lejupielādēta aktuālā lietotāja ieradumu versija.
+4. Lokālā krātuve tiek atjaunināta atbilstoši servera stāvoklim.
 
-## Datu sinhronizācijas mehānisms
-Abos klientos ir iebūvēts vienots sinhronizācijas algoritms darbībai nestabila savienojuma apstākļos.
-
-Kad API nav sasniedzams, lietotāja darbība (izveide, rediģēšana, izpildes atzīme, arhivēšana vai atjaunošana) tiek nekavējoties piemērota lokālajiem datiem un pievienota gaidošo izmaiņu rindai. Tiklīdz savienojums ar serveri atjaunojas, sinhronizācijas serviss veic šādas darbības:
-
-Sakārto gaidošās izmaiņas hronoloģiskā secībā pēc to izveides laika.
-
-Secīgi nosūta tās uz API un dzēš veiksmīgi apstrādātos ierakstus no rindas.
-
-Lejupielādē aktuālo datu stāvokli no servera un atjaunina lokālo kešatmiņu.
-
-Izmantojot vienu un to pašu kontu gan pārlūkprogrammā, gan Windows lietotnē, abi klienti strādā ar kopīgu servera datubāzi.
+---
 
 ## Arhitektūra un datubāze
-Servera puse ir veidota ar ASP.NET Core Web API, un dati tiek glabāti SQL Server LocalDB instancē (localdb)\MSSQLLocalDB datubāzē ar nosaukumu IeradumuParvaldnieksDb. Datubāzes shēmas pārvaldībai tiek izmantots Entity Framework Core — palaižot API projektu, visas nepieciešamās migrācijas izpildās automātiski, tāpēc manuāla komandas Update-Database palaišana nav nepieciešama.
 
+Servera dati tiek glabāti SQL Server LocalDB instancē `(localdb)\MSSQLLocalDB` datubāzē `IeradumuParvaldnieksDb`. Datubāzes struktūras pārvaldībai tiek izmantots Entity Framework Core — API palaišanas laikā automātiski izpildās nepieciešamās migrācijas, tādēļ manuāla komandas `Update-Database` palaišana nav nepieciešama.
+
+### Solution struktūra
+
+```text
 IeradumuParvaldnieks
 ├── IeradumuParvaldnieksKlases         # Domēna modeļi un pamata biznesa loģika
-├── IeradumuParvaldnieksDataModels     # DTO modeļi datu apmaiņai starp slāņiem
+├── IeradumuParvaldnieksDataModels     # DTO modeļi datu apmaiņai
 ├── IeradumuParvaldnieksApplication    # Lietojumprogrammas servisi
-├── IeradumuParvaldnieksInfrastructure # EF Core DbContext, repozitoriji un migrācijas
-├── IeradumuParvaldnieksAPI            # ASP.NET Core Web API kontrolieri un JWT konfigurācija
-├── IeradumuParvaldnieksWeb            # Blazor Web klienta lietotne
-├── IeradumuParvaldnieksMAUI           # .NET MAUI Windows klienta lietotne
-└── IeradumuParvaldnieksTestData       # Sākotnējie testa dati
+├── IeradumuParvaldnieksInfrastructure # EF Core, DbContext, repozitoriji un migrācijas
+├── IeradumuParvaldnieksAPI            # ASP.NET Core Web API un JWT autentifikācija
+├── IeradumuParvaldnieksWeb            # Blazor Web lietotne
+├── IeradumuParvaldnieksMAUI           # .NET MAUI Windows lietotne
+└── IeradumuParvaldnieksTestData       # Testa dati
+```
 
-## Datu plūsmas shēmas
-### Autentifikācija:
+### Autentifikācijas un datu plūsma
 
+```text
 Lietotājs (Web vai MAUI)
    │
    ▼  POST /api/auth/login
 ASP.NET Core API ──► Pārbauda lietotājvārdu un paroles hash ──► Izveido JWT
    │
    ▼  Klients saglabā tokenu (localStorage / SecureStorage)
-Turpmākie pieprasījumi: Authorization: Bearer <JWT>
+Aizsargāts pieprasījums: Authorization: Bearer <JWT>
    │
    ▼
-API nolasa lietotāja ID no JWT ──► Atgriež tikai šī lietotāja datus
+API nosaka lietotāja ID no JWT ──► Atgriež tikai konkrētā lietotāja datus
+```
 
-### Datu apstrāde klientos:
-
-[Blazor Web]                               [NET MAUI]
+```text
+[Blazor Web]                               [.NET MAUI]
      │                                          │
      ▼                                          ▼
 WebIeradumuStorageService                  JSONIeradumuStorageService
@@ -103,30 +111,37 @@ IndexedDB                                  Lokālie JSON faili
                           │
                           ▼
                  SQL Server LocalDB
-                 
-## Izmantotās tehnoloģijas
+```
 
-Platforma un valodas: .NET 10, C#, XAML, JavaScript, JSON.
+---
 
-Serveris un dati: ASP.NET Core Web API, Entity Framework Core, SQL Server LocalDB.
+## Tehnoloģiju kopums
 
-Klienti un lokālā krātuve: Blazor, .NET MAUI, IndexedDB, SecureStorage.
+* **Valodas un platforma:** `.NET 10`, `C#`, `XAML`, `JavaScript`, `JSON`
+* **Backend un datubāze:** `ASP.NET Core Web API`, `Entity Framework Core`, `SQL Server LocalDB`
+* **Frontend un lokālā glabāšana:** `Blazor`, `.NET MAUI`, `IndexedDB`, `localStorage`, `SecureStorage`
+* **Drošība un protokoli:** `HTTP/REST`, `JWT`, `PasswordHasher`
 
-Drošība un komunikācija: HTTP/REST, JWT autentifikācija, PasswordHasher.
+---
 
 ## Projekta palaišana un lietošana
-Lai darbinātu risinājumu lokāli, nepieciešama Windows vide, SQL Server LocalDB un Visual Studio ar instalētu .NET 10 un .NET MAUI darba slodzi (workload).
 
-Solution ir konfigurēts vairāku projektu vienlaicīgai palaišanai (Multiple Startup Projects): IeradumuParvaldnieksAPI, IeradumuParvaldnieksWeb un IeradumuParvaldnieksMAUI. Izstrādes vidē API darbojas adresē http://localhost:5118/, uz kuru pēc noklusējuma ir konfigurēti abi klienti.
+### Prasības
+* **Visual Studio** ar `.NET 10` atbalstu un instalētu **.NET MAUI** darba slodzi (*workload*)
+* **SQL Server LocalDB**
+* **Windows** vide `.NET MAUI` klienta palaišanai
 
-## Tipisks lietošanas scenārijs:
+### Palaišanas konfigurācija
+Solution ir konfigurēts vairāku projektu vienlaicīgai palaišanai (*Multiple Startup Projects*):
+1. `IeradumuParvaldnieksAPI`
+2. `IeradumuParvaldnieksWeb`
+3. `IeradumuParvaldnieksMAUI`
 
-1. Palaiž API un izvēlēto klienta lietotni.
+Izstrādes vidē API izmanto adresi `http://localhost:5118/`, uz kuru ir konfigurēti abi klienti.
 
-2. Reģistrācijas skatā izveido kontu (piemēram, lietotajs1) un pieslēdzas sistēmai.
-
-3. Izveido jaunu ieradumu (piemēram, "Sporta zāle"), norāda atkārtošanās grafiku un atzīmē izpildi.
-
-4. Nepieciešamības gadījumā ieradumu rediģē, pārvieto uz arhīvu vai atjauno no tā.
-
-5. Izrakstās no sistēmas. Ja izveido otru kontu (lietotajs2), ieradums "Sporta zāle" tam nebūs redzams, rediģējams vai pieejams caur API.
+### Lietošanas un datu izolācijas piemērs
+1. Palaiž API un izvēlēto klientu (Web vai MAUI).
+2. Reģistrācijas skatā izveido lietotāju `lietotajs1` un pieslēdzas sistēmai.
+3. Izveido jaunu ieradumu **Sporta zāle**, norāda atkārtošanās grafiku un atzīmē tā izpildi.
+4. Pēc nepieciešamības ieradumu rediģē, arhivē vai atjauno no arhīva. Ja ar to pašu kontu pieslēdzas otrā klientā, abi klienti strādā ar vieniem un tiem pašiem servera datiem.
+5. Izrakstās no sistēmas un reģistrē otru lietotāju `lietotajs2` — lietotājs `lietotajs2` ieradumu **Sporta zāle** neredz un nevar tam piekļūt, to rediģēt, arhivēt vai atzīmēt kā izpildītu nedz saskarnē, nedz ar tiešu API pieprasījumu.
