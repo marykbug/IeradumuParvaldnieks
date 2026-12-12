@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="IeradumuParvaldnieksMAUI.Views.Register"
+    Title="Reģistrēties">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="30"
+            Spacing="16"
+            MaximumWidthRequest="450"
+            VerticalOptions="Center">
+
+            <Label
+                Text="Reģistrēties"
+                FontSize="32"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <Entry
+                x:Name="LietotajvardsEntry"
+                Placeholder="Lietotājvārds" />
+
+            <Entry
+                x:Name="ParoleEntry"
+                Placeholder="Parole"
+                IsPassword="True" />
+
+            <Entry
+                x:Name="AtkartotaParoleEntry"
+                Placeholder="Atkārtot paroli"
+                IsPassword="True" />
+
+            <Label
+                x:Name="KludaLabel"
+                TextColor="Red"
+                IsVisible="False" />
+
+            <Button
+                x:Name="RegistretiesButton"
+                Text="Reģistrēties"
+                Clicked="Registreties_Clicked" />
+
+            <Button
+                Text="Atpakaļ"
+                Clicked="Atpakal_Clicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

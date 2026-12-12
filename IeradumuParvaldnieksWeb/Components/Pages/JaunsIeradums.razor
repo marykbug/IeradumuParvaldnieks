@@ -7,127 +7,157 @@
 
 @inject WebIeradumuStorageService StorageService
 @inject WebIeradumuSyncService SyncService
+@inject WebAuthStateService AuthState
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Jauns ieradums</PageTitle>
 
-<h1>Jauns ieradums</h1>
-
-@if (!string.IsNullOrWhiteSpace(kluda))
+@if (!inicializacijaPabeigta)
 {
-    <div class="alert alert-danger">
-        @kluda
-    </div>
+    <p>Ielādē...</p>
 }
-
-<div class="mb-3">
-    <label class="form-label">Nosaukums</label>
-    <input class="form-control"
-           @bind="nosaukums" />
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Apraksts</label>
-    <textarea class="form-control"
-              rows="3"
-              @bind="apraksts">
-    </textarea>
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Atkārtošanās</label>
-    <select class="form-select"
-            @bind="atkartosana">
-        <option value="Diena">Katru dienu</option>
-        <option value="Nedela">Katru nedēļu</option>
-        <option value="Menesis">Katru mēnesi</option>
-        <option value="Gads">Katru gadu</option>
-    </select>
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Sākuma datums</label>
-    <input class="form-control"
-           type="date"
-           @bind="sakumaDatums" />
-</div>
-
-@if (atkartosana == "Nedela")
+else if (AuthState.IrAutentificets)
 {
+    <h1>Jauns ieradums</h1>
+
+    @if (!string.IsNullOrWhiteSpace(kluda))
+    {
+        <div class="alert alert-danger">
+            @kluda
+        </div>
+    }
+
     <div class="mb-3">
-        <label class="form-label">Nedēļas dienas</label>
+        <label class="form-label">Nosaukums</label>
 
-        <div class="form-check">
-            <input class="form-check-input"
-                   type="checkbox"
-                   @bind="pirmdiena" />
-            <label class="form-check-label">Pirmdiena</label>
-        </div>
+        <input class="form-control"
+               @bind="nosaukums" />
+    </div>
 
-        <div class="form-check">
-            <input class="form-check-input"
-                   type="checkbox"
-                   @bind="otrdiena" />
-            <label class="form-check-label">Otrdiena</label>
-        </div>
+    <div class="mb-3">
+        <label class="form-label">Apraksts</label>
 
-        <div class="form-check">
-            <input class="form-check-input"
-                   type="checkbox"
-                   @bind="tresdiena" />
-            <label class="form-check-label">Trešdiena</label>
-        </div>
+        <textarea class="form-control"
+                  rows="3"
+                  @bind="apraksts">
+        </textarea>
+    </div>
 
-        <div class="form-check">
-            <input class="form-check-input"
-                   type="checkbox"
-                   @bind="ceturtdiena" />
-            <label class="form-check-label">Ceturtdiena</label>
-        </div>
+    <div class="mb-3">
+        <label class="form-label">Atkārtošanās</label>
 
-        <div class="form-check">
-            <input class="form-check-input"
-                   type="checkbox"
-                   @bind="piektdiena" />
-            <label class="form-check-label">Piektdiena</label>
-        </div>
+        <select class="form-select"
+                @bind="atkartosana">
+            <option value="Diena">Katru dienu</option>
+            <option value="Nedela">Katru nedēļu</option>
+            <option value="Menesis">Katru mēnesi</option>
+            <option value="Gads">Katru gadu</option>
+        </select>
+    </div>
 
-        <div class="form-check">
-            <input class="form-check-input"
-                   type="checkbox"
-                   @bind="sestdiena" />
-            <label class="form-check-label">Sestdiena</label>
-        </div>
+    <div class="mb-3">
+        <label class="form-label">Sākuma datums</label>
 
-        <div class="form-check">
-            <input class="form-check-input"
-                   type="checkbox"
-                   @bind="svetdiena" />
-            <label class="form-check-label">Svētdiena</label>
+        <input class="form-control"
+               type="date"
+               @bind="sakumaDatums" />
+    </div>
+
+    @if (atkartosana == "Nedela")
+    {
+        <div class="mb-3">
+            <label class="form-label">
+                Nedēļas dienas
+            </label>
+
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="pirmdiena" />
+                <label class="form-check-label">
+                    Pirmdiena
+                </label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="otrdiena" />
+                <label class="form-check-label">
+                    Otrdiena
+                </label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="tresdiena" />
+                <label class="form-check-label">
+                    Trešdiena
+                </label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="ceturtdiena" />
+                <label class="form-check-label">
+                    Ceturtdiena
+                </label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="piektdiena" />
+                <label class="form-check-label">
+                    Piektdiena
+                </label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="sestdiena" />
+                <label class="form-check-label">
+                    Sestdiena
+                </label>
+            </div>
+
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       @bind="svetdiena" />
+                <label class="form-check-label">
+                    Svētdiena
+                </label>
+            </div>
         </div>
+    }
+
+    <div class="mt-4">
+        <button class="btn btn-primary"
+                disabled="@saglaba"
+                @onclick="Saglabat">
+
+            @if (saglaba)
+            {
+                <span>Saglabā...</span>
+            }
+            else
+            {
+                <span>Saglabāt</span>
+            }
+        </button>
+
+        <button class="btn btn-secondary ms-2"
+                disabled="@saglaba"
+                @onclick="Atcelt">
+            Atcelt
+        </button>
     </div>
 }
-
-<div class="mt-4">
-    <button class="btn btn-primary"
-            disabled="@saglaba"
-            @onclick="Saglabat">
-        @if (saglaba)
-        {
-            <span>Saglabā...</span>
-        }
-        else
-        {
-            <span>Saglabāt</span>
-        }
-    </button>
-
-    <button class="btn btn-secondary ms-2"
-            disabled="@saglaba"
-            @onclick="Atcelt">
-        Atcelt
-    </button>
-</div>
 
 @code {
     private string nosaukums = "";
@@ -142,20 +172,56 @@
     private bool sestdiena;
     private bool svetdiena;
 
-    private DateTime sakumaDatums = DateTime.Today;
+    private DateTime sakumaDatums =
+        DateTime.Today;
+
+    private bool inicializacijaPabeigta;
     private bool saglaba;
+
     private string kluda = "";
+
+    protected override async Task OnAfterRenderAsync(
+        bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await AuthState.InicializetAsync();
+
+        inicializacijaPabeigta = true;
+
+        if (!AuthState.IrAutentificets)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        StateHasChanged();
+    }
 
     private async Task Saglabat()
     {
         if (saglaba)
+        {
             return;
+        }
 
         kluda = "";
 
+        if (!AuthState.IrAutentificets ||
+            AuthState.LietotajsId == null)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(nosaukums))
         {
-            kluda = "Ievadiet ieraduma nosaukumu.";
+            kluda =
+                "Ievadiet ieraduma nosaukumu.";
+
             return;
         }
 
@@ -166,7 +232,9 @@
             nedelasDienas.Count == 0)
         {
             kluda =
-                "Nedēļas ieradumam izvēlieties vismaz vienu nedēļas dienu.";
+                "Nedēļas ieradumam izvēlieties " +
+                "vismaz vienu nedēļas dienu.";
+
             return;
         }
 
@@ -174,26 +242,55 @@
 
         try
         {
-            Guid ieradumsId = Guid.NewGuid();
-            DateTimeOffset tagad = DateTimeOffset.UtcNow;
+            string lietotajsId =
+                AuthState.LietotajsId.Value
+                    .ToString();
+
+            Guid ieradumsId =
+                Guid.NewGuid();
+
+            DateTimeOffset tagad =
+                DateTimeOffset.UtcNow;
 
             DateOnly sakumaDatumsValue =
-                DateOnly.FromDateTime(sakumaDatums);
+                DateOnly.FromDateTime(
+                    sakumaDatums
+                );
 
             IeradumsDataModel ieradums =
                 new IeradumsDataModel
                 {
                     Id = ieradumsId,
-                    LietotajsID = "demo-user-1",
-                    Nosaukums = nosaukums.Trim(),
-                    Apraksts = apraksts.Trim(),
+
+                    LietotajsID =
+                        lietotajsId,
+
+                    Nosaukums =
+                        nosaukums.Trim(),
+
+                    Apraksts =
+                        apraksts.Trim(),
+
                     Status = "Aktivs",
-                    Atkartosana = atkartosana,
-                    NedelasDienas = nedelasDienas,
-                    SakumaDatums = sakumaDatumsValue,
-                    Izveidots = tagad,
-                    Labots = tagad,
-                    IrIzpilditsSodien = false,
+
+                    Atkartosana =
+                        atkartosana,
+
+                    NedelasDienas =
+                        nedelasDienas,
+
+                    SakumaDatums =
+                        sakumaDatumsValue,
+
+                    Izveidots =
+                        tagad,
+
+                    Labots =
+                        tagad,
+
+                    IrIzpilditsSodien =
+                        false,
+
                     IrIzpildesDienaSodien =
                         IrIzpildesDiena(
                             sakumaDatumsValue,
@@ -208,15 +305,30 @@
             IeradumuPendingChange izmaina =
                 new IeradumuPendingChange
                 {
-                    IeradumsId = ieradumsId,
-                    Veids = IeradumuIzmainuVeids.Izveidot,
-                    LietotajsID = ieradums.LietotajsID,
-                    Nosaukums = ieradums.Nosaukums,
-                    Apraksts = ieradums.Apraksts,
-                    Atkartosana = ieradums.Atkartosana,
+                    IeradumsId =
+                        ieradumsId,
+
+                    Veids =
+                        IeradumuIzmainuVeids.Izveidot,
+
+                    LietotajsID =
+                        lietotajsId,
+
+                    Nosaukums =
+                        ieradums.Nosaukums,
+
+                    Apraksts =
+                        ieradums.Apraksts,
+
+                    Atkartosana =
+                        ieradums.Atkartosana,
+
                     NedelasDienas =
-                        ieradums.NedelasDienas.ToList(),
-                    SakumaDatums = ieradums.SakumaDatums
+                        ieradums.NedelasDienas
+                            .ToList(),
+
+                    SakumaDatums =
+                        ieradums.SakumaDatums
                 };
 
             await StorageService
@@ -226,24 +338,30 @@
                 );
 
             bool sinhronizets =
-                await SyncService.SinhronizetAsync();
+                await SyncService
+                    .SinhronizetAsync();
 
             if (sinhronizets)
             {
                 await ParadiPazinojumu(
-                    "Saglabāts",
                     "Ieradums saglabāts."
                 );
             }
             else
             {
                 await ParadiPazinojumu(
-                    "Saglabāts",
-                    "Ieradums saglabāts lokāli, jo API pašlaik nav pieejams."
+                    "Ieradums saglabāts lokāli, " +
+                    "jo API pašlaik nav pieejams."
                 );
             }
 
             Navigation.NavigateTo("/");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            await AuthState.IzietAsync();
+
+            Navigation.NavigateTo("/login");
         }
         catch (Exception ex)
         {
@@ -259,31 +377,48 @@
 
     private List<string> IegutNedelasDienas()
     {
-        List<string> dienas = new();
+        List<string> dienas =
+            new();
 
         if (atkartosana != "Nedela")
+        {
             return dienas;
+        }
 
         if (pirmdiena)
+        {
             dienas.Add("Pirmdiena");
+        }
 
         if (otrdiena)
+        {
             dienas.Add("Otrdiena");
+        }
 
         if (tresdiena)
+        {
             dienas.Add("Tresdiena");
+        }
 
         if (ceturtdiena)
+        {
             dienas.Add("Ceturtdiena");
+        }
 
         if (piektdiena)
+        {
             dienas.Add("Piektdiena");
+        }
 
         if (sestdiena)
+        {
             dienas.Add("Sestdiena");
+        }
 
         if (svetdiena)
+        {
             dienas.Add("Svetdiena");
+        }
 
         return dienas;
     }
@@ -295,27 +430,46 @@
         DateOnly datums)
     {
         if (datums < sakums)
+        {
             return false;
+        }
 
         if (atkartosanaVeids == "Diena")
+        {
             return true;
+        }
 
         if (atkartosanaVeids == "Nedela")
         {
             string diena =
                 datums.DayOfWeek switch
                 {
-                    DayOfWeek.Monday => "Pirmdiena",
-                    DayOfWeek.Tuesday => "Otrdiena",
-                    DayOfWeek.Wednesday => "Tresdiena",
-                    DayOfWeek.Thursday => "Ceturtdiena",
-                    DayOfWeek.Friday => "Piektdiena",
-                    DayOfWeek.Saturday => "Sestdiena",
-                    DayOfWeek.Sunday => "Svetdiena",
+                    DayOfWeek.Monday =>
+                        "Pirmdiena",
+
+                    DayOfWeek.Tuesday =>
+                        "Otrdiena",
+
+                    DayOfWeek.Wednesday =>
+                        "Tresdiena",
+
+                    DayOfWeek.Thursday =>
+                        "Ceturtdiena",
+
+                    DayOfWeek.Friday =>
+                        "Piektdiena",
+
+                    DayOfWeek.Saturday =>
+                        "Sestdiena",
+
+                    DayOfWeek.Sunday =>
+                        "Svetdiena",
+
                     _ => ""
                 };
 
-            return nedelasDienas.Contains(diena);
+            return nedelasDienas
+                .Contains(diena);
         }
 
         if (atkartosanaVeids == "Menesis")
@@ -332,13 +486,17 @@
                     dienuSkaits
                 );
 
-            return datums.Day == izpildesDiena;
+            return datums.Day ==
+                   izpildesDiena;
         }
 
         if (atkartosanaVeids == "Gads")
         {
-            if (datums.Month != sakums.Month)
+            if (datums.Month !=
+                sakums.Month)
+            {
                 return false;
+            }
 
             int dienuSkaits =
                 DateTime.DaysInMonth(
@@ -352,14 +510,14 @@
                     dienuSkaits
                 );
 
-            return datums.Day == izpildesDiena;
+            return datums.Day ==
+                   izpildesDiena;
         }
 
         return false;
     }
 
     private async Task ParadiPazinojumu(
-        string virsraksts,
         string teksts)
     {
         await JS.InvokeVoidAsync(
@@ -372,7 +530,4 @@
     {
         Navigation.NavigateTo("/");
     }
-
-    [Inject]
-    private IJSRuntime JS { get; set; } = default!;
 }

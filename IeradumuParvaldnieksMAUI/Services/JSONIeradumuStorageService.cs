@@ -1,50 +1,121 @@
 ﻿using System.Text.Json;
 using IeradumuParvaldnieksKlases;
 using IeradumuParvaldnieksMAUI.Models;
+
 namespace IeradumuParvaldnieksMAUI.Services
 {
-    public class JSONIeradumuStorageService : IIeradumuStorageService
+    public class JSONIeradumuStorageService
+        : IIeradumuStorageService
     {
-        private readonly string failaCels;
-        private readonly string pendingFailaCels;
-        private readonly JsonSerializerOptions opcijas = new() { WriteIndented = true };
-        private static readonly SemaphoreSlim datuLock = new(1, 1);
-        private static readonly SemaphoreSlim pendingLock = new(1, 1);
-        public JSONIeradumuStorageService()
+        private readonly JsonSerializerOptions opcijas =
+            new()
+            {
+                WriteIndented = true
+            };
+
+        private static readonly SemaphoreSlim datuLock =
+            new(1, 1);
+
+        private static readonly SemaphoreSlim pendingLock =
+            new(1, 1);
+
+        private static string IegutLietotajaId()
         {
-            failaCels = Path.Combine(FileSystem.AppDataDirectory, "ieradumi.json");
-            pendingFailaCels = Path.Combine(FileSystem.AppDataDirectory, "pendingchanges.json");
+            Guid? lietotajsId =
+                MauiAuthService.Shared.LietotajsId;
+
+            if (!MauiAuthService.Shared.IrAutentificets ||
+                lietotajsId == null)
+            {
+                throw new UnauthorizedAccessException(
+                    "Lietotājs nav autentificēts."
+                );
+            }
+
+            return lietotajsId.Value.ToString();
         }
-        public async Task<List<Ieradums>> IeladetAsync()
+
+        private static string IegutIeradumuFailaCelu()
+        {
+            string lietotajsId =
+                IegutLietotajaId();
+
+            return Path.Combine(
+                FileSystem.AppDataDirectory,
+                $"ieradumi_{lietotajsId}.json"
+            );
+        }
+
+        private static string IegutPendingFailaCelu()
+        {
+            string lietotajsId =
+                IegutLietotajaId();
+
+            return Path.Combine(
+                FileSystem.AppDataDirectory,
+                $"pendingchanges_{lietotajsId}.json"
+            );
+        }
+
+        public async Task<List<Ieradums>>
+            IeladetAsync()
         {
             await datuLock.WaitAsync();
 
             try
             {
-                if (!File.Exists(failaCels))
-                    return new List<Ieradums>();
+                string failaCels =
+                    IegutIeradumuFailaCelu();
 
-                string json = await File.ReadAllTextAsync(failaCels);
+                string lietotajsId =
+                    IegutLietotajaId();
+
+                if (!File.Exists(failaCels))
+                {
+                    return new List<Ieradums>();
+                }
+
+                string json =
+                    await File.ReadAllTextAsync(
+                        failaCels
+                    );
 
                 if (string.IsNullOrWhiteSpace(json))
+                {
                     return new List<Ieradums>();
+                }
 
                 List<IeradumsLocalModel>? saglabatie =
-                    JsonSerializer.Deserialize<List<IeradumsLocalModel>>(
+                    JsonSerializer.Deserialize<
+                        List<IeradumsLocalModel>>(
                         json,
                         opcijas
                     );
 
                 if (saglabatie == null)
-                    return new List<Ieradums>();
-
-                List<Ieradums> ieradumi = new();
-
-                foreach (IeradumsLocalModel modelis in saglabatie)
                 {
+                    return new List<Ieradums>();
+                }
+
+                List<Ieradums> ieradumi =
+                    new();
+
+                foreach (
+                    IeradumsLocalModel modelis
+                    in saglabatie)
+                {
+                    if (!modelis.LietotajsID.Equals(
+                            lietotajsId,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
                     DateOnly sakumaDatums =
                         modelis.SakumaDatums ??
-                        DateOnly.FromDateTime(modelis.Izveidots.Date);
+                        DateOnly.FromDateTime(
+                            modelis.Izveidots.Date
+                        );
 
                     ieradumi.Add(
                         new Ieradums(
@@ -62,6 +133,7 @@ namespace IeradumuParvaldnieksMAUI.Services
                         )
                     );
                 }
+
                 return ieradumi;
             }
             finally
@@ -69,6 +141,7 @@ namespace IeradumuParvaldnieksMAUI.Services
                 datuLock.Release();
             }
         }
+
         public async Task SaglabatAsync(
             IEnumerable<Ieradums> ieradumi)
         {
@@ -76,28 +149,74 @@ namespace IeradumuParvaldnieksMAUI.Services
 
             try
             {
-                List<IeradumsLocalModel> saglabajamie = new();
+                string failaCels =
+                    IegutIeradumuFailaCelu();
+
+                string lietotajsId =
+                    IegutLietotajaId();
+
+                List<IeradumsLocalModel> saglabajamie =
+                    new();
 
                 foreach (Ieradums ieradums in ieradumi)
                 {
-                    IeradumsLocalModel modelis = new()
+                    if (!ieradums.LietotajsID.Equals(
+                            lietotajsId,
+                            StringComparison.OrdinalIgnoreCase))
                     {
-                        Id = ieradums.Id,
-                        LietotajsID = ieradums.LietotajsID,
-                        Nosaukums = ieradums.Nosaukums,
-                        Apraksts = ieradums.Apraksts,
-                        Status = ieradums.Status,
-                        Atkartosana = ieradums.Atkartosana,
-                        SakumaDatums = ieradums.SakumaDatums,
-                        Izveidots = ieradums.Izveidots,
-                        Labots = ieradums.Labots
-                    };
+                        throw new InvalidOperationException(
+                            "Ieradums nepieder pašreizējam lietotājam."
+                        );
+                    }
 
-                    foreach (NedelasDienas diena in ieradums.NedelasDienas)
-                        modelis.NedelasDienas.Add(diena);
+                    IeradumsLocalModel modelis =
+                        new()
+                        {
+                            Id =
+                                ieradums.Id,
 
-                    foreach (IeradumaIzpilde izpilde in ieradums.Izpildes)
-                        modelis.IzpildesDatumi.Add(izpilde.Datums);
+                            LietotajsID =
+                                ieradums.LietotajsID,
+
+                            Nosaukums =
+                                ieradums.Nosaukums,
+
+                            Apraksts =
+                                ieradums.Apraksts,
+
+                            Status =
+                                ieradums.Status,
+
+                            Atkartosana =
+                                ieradums.Atkartosana,
+
+                            SakumaDatums =
+                                ieradums.SakumaDatums,
+
+                            Izveidots =
+                                ieradums.Izveidots,
+
+                            Labots =
+                                ieradums.Labots
+                        };
+
+                    foreach (
+                        NedelasDienas diena
+                        in ieradums.NedelasDienas)
+                    {
+                        modelis.NedelasDienas.Add(
+                            diena
+                        );
+                    }
+
+                    foreach (
+                        IeradumaIzpilde izpilde
+                        in ieradums.Izpildes)
+                    {
+                        modelis.IzpildesDatumi.Add(
+                            izpilde.Datums
+                        );
+                    }
 
                     saglabajamie.Add(modelis);
                 }
@@ -127,53 +246,204 @@ namespace IeradumuParvaldnieksMAUI.Services
                 datuLock.Release();
             }
         }
-        private async Task<List<IeradumuPendingChange>> IeladetPendingBezLockaAsync()
+
+        private async Task<
+            List<IeradumuPendingChange>>
+            IeladetPendingBezLockaAsync()
         {
-            if (!File.Exists(pendingFailaCels)) return new();
-            string json = await File.ReadAllTextAsync(pendingFailaCels);
-            if (string.IsNullOrWhiteSpace(json)) return new();
-            return JsonSerializer.Deserialize<List<IeradumuPendingChange>>(json, opcijas) ?? new();
+            string pendingFailaCels =
+                IegutPendingFailaCelu();
+
+            string lietotajsId =
+                IegutLietotajaId();
+
+            if (!File.Exists(pendingFailaCels))
+            {
+                return new();
+            }
+
+            string json =
+                await File.ReadAllTextAsync(
+                    pendingFailaCels
+                );
+
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return new();
+            }
+
+            List<IeradumuPendingChange> izmainas =
+                JsonSerializer.Deserialize<
+                    List<IeradumuPendingChange>>(
+                    json,
+                    opcijas
+                ) ?? new();
+
+            return izmainas
+                .Where(
+                    x => x.LietotajsID.Equals(
+                        lietotajsId,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
+                .ToList();
         }
-        private async Task SaglabatPendingBezLockaAsync(IEnumerable<IeradumuPendingChange> izmainas)
+
+        private async Task SaglabatPendingBezLockaAsync(
+            IEnumerable<IeradumuPendingChange> izmainas)
         {
-            string json = JsonSerializer.Serialize(izmainas, opcijas);
-            string pagaiduFails = pendingFailaCels + ".tmp";
-            await File.WriteAllTextAsync(pagaiduFails, json);
-            File.Move(pagaiduFails, pendingFailaCels, true);
+            string pendingFailaCels =
+                IegutPendingFailaCelu();
+
+            string lietotajsId =
+                IegutLietotajaId();
+
+            List<IeradumuPendingChange> saraksts =
+                izmainas.ToList();
+
+            foreach (
+                IeradumuPendingChange izmaina
+                in saraksts)
+            {
+                if (string.IsNullOrWhiteSpace(
+                    izmaina.LietotajsID))
+                {
+                    izmaina.LietotajsID =
+                        lietotajsId;
+                }
+
+                if (!izmaina.LietotajsID.Equals(
+                        lietotajsId,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Izmaiņa nepieder pašreizējam lietotājam."
+                    );
+                }
+            }
+
+            string json =
+                JsonSerializer.Serialize(
+                    saraksts,
+                    opcijas
+                );
+
+            string pagaiduFails =
+                pendingFailaCels + ".tmp";
+
+            await File.WriteAllTextAsync(
+                pagaiduFails,
+                json
+            );
+
+            File.Move(
+                pagaiduFails,
+                pendingFailaCels,
+                true
+            );
         }
-        public async Task<List<IeradumuPendingChange>> IeladetPendingChangesAsync()
+
+        public async Task<
+            List<IeradumuPendingChange>>
+            IeladetPendingChangesAsync()
         {
             await pendingLock.WaitAsync();
-            try { return await IeladetPendingBezLockaAsync(); }
-            finally { pendingLock.Release(); }
-        }
-        public async Task SaglabatPendingChangesAsync(IEnumerable<IeradumuPendingChange> izmainas)
-        {
-            await pendingLock.WaitAsync();
-            try { await SaglabatPendingBezLockaAsync(izmainas); }
-            finally { pendingLock.Release(); }
-        }
-        public async Task PievienotPendingChangeAsync(IeradumuPendingChange izmaina)
-        {
-            await pendingLock.WaitAsync();
+
             try
             {
-                List<IeradumuPendingChange> rindas = await IeladetPendingBezLockaAsync();
-                if (!rindas.Any(x => x.Id == izmaina.Id)) rindas.Add(izmaina);
-                await SaglabatPendingBezLockaAsync(rindas);
+                return await
+                    IeladetPendingBezLockaAsync();
             }
-            finally { pendingLock.Release(); }
+            finally
+            {
+                pendingLock.Release();
+            }
         }
-        public async Task NonemtPendingChangeAsync(Guid id)
+
+        public async Task SaglabatPendingChangesAsync(
+            IEnumerable<IeradumuPendingChange> izmainas)
         {
             await pendingLock.WaitAsync();
+
             try
             {
-                List<IeradumuPendingChange> rindas = await IeladetPendingBezLockaAsync();
-                rindas.RemoveAll(x => x.Id == id);
-                await SaglabatPendingBezLockaAsync(rindas);
+                await SaglabatPendingBezLockaAsync(
+                    izmainas
+                );
             }
-            finally { pendingLock.Release(); }
+            finally
+            {
+                pendingLock.Release();
+            }
+        }
+
+        public async Task PievienotPendingChangeAsync(
+            IeradumuPendingChange izmaina)
+        {
+            await pendingLock.WaitAsync();
+
+            try
+            {
+                string lietotajsId =
+                    IegutLietotajaId();
+
+                if (string.IsNullOrWhiteSpace(
+                    izmaina.LietotajsID))
+                {
+                    izmaina.LietotajsID =
+                        lietotajsId;
+                }
+
+                if (!izmaina.LietotajsID.Equals(
+                        lietotajsId,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Izmaiņa nepieder pašreizējam lietotājam."
+                    );
+                }
+
+                List<IeradumuPendingChange> rindas =
+                    await IeladetPendingBezLockaAsync();
+
+                if (!rindas.Any(
+                    x => x.Id == izmaina.Id))
+                {
+                    rindas.Add(izmaina);
+                }
+
+                await SaglabatPendingBezLockaAsync(
+                    rindas
+                );
+            }
+            finally
+            {
+                pendingLock.Release();
+            }
+        }
+
+        public async Task NonemtPendingChangeAsync(
+            Guid id)
+        {
+            await pendingLock.WaitAsync();
+
+            try
+            {
+                List<IeradumuPendingChange> rindas =
+                    await IeladetPendingBezLockaAsync();
+
+                rindas.RemoveAll(
+                    x => x.Id == id
+                );
+
+                await SaglabatPendingBezLockaAsync(
+                    rindas
+                );
+            }
+            finally
+            {
+                pendingLock.Release();
+            }
         }
     }
 }

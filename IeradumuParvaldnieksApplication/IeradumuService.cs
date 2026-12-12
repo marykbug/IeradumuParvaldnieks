@@ -40,8 +40,22 @@ namespace IeradumuParvaldnieksApplication
         {
             if (id.HasValue && id.Value != Guid.Empty)
             {
-                Ieradums? esosais = await repository.IegutPecIdAsync(id.Value);
-                if (esosais != null) return esosais;
+                Ieradums? esosais =
+                    await repository.IegutPecIdAsync(id.Value);
+
+                if (esosais != null)
+                {
+                    if (!esosais.LietotajsID.Equals(
+                            lietotajsID,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidOperationException(
+                            "Ieraduma ID jau tiek izmantots."
+                        );
+                    }
+
+                    return esosais;
+                }
             }
             Guid jaunaisId = id.HasValue && id.Value != Guid.Empty
                 ? id.Value

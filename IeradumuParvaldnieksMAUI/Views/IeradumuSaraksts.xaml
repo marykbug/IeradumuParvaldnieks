@@ -7,41 +7,81 @@
     x:Class="IeradumuParvaldnieksMAUI.Views.IeradumuSaraksts"
     x:DataType="viewModels:IeradumuSarakstsViewModel"
     Title="Ieradumi">
-    <Grid RowDefinitions="Auto,*" Padding="10">
-        <VerticalStackLayout Grid.Row="0" Spacing="10">
-            <Button Text="Jauns ieradums"
-                    Command="{Binding JaunsIeradumsCommand}" />
-            <Button Text="Arhivētie ieradumi"
-                    Command="{Binding ArhivetieIeradumiCommand}" />
+    <Grid
+        RowDefinitions="Auto,*"
+        Padding="10">
+        <VerticalStackLayout
+            Grid.Row="0"
+            Spacing="10">
+            <Grid
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="10">
+
+                <Label
+                    Grid.Column="0"
+                    Text="{Binding LietotajaTeksts}"
+                    FontAttributes="Bold"
+                    VerticalOptions="Center" />
+
+                <Button
+                    Grid.Column="1"
+                    Text="Izrakstīties"
+                    Command="{Binding IzrakstitiesCommand}" />
+
+            </Grid>
+            <Button
+                Text="Jauns ieradums"
+                Command="{Binding JaunsIeradumsCommand}" />
+
+            <Button
+                Text="Arhivētie ieradumi"
+                Command="{Binding ArhivetieIeradumiCommand}" />
         </VerticalStackLayout>
-        <CollectionView Grid.Row="1"
-                        Margin="0,10,0,0"
-                        ItemsSource="{Binding AktivieIeradumi}"
-                        SelectionMode="Single"
-                        SelectionChanged="IeradumsSelectionChanged">
+        <CollectionView
+            Grid.Row="1"
+            Margin="0,10,0,0"
+            ItemsSource="{Binding AktivieIeradumi}"
+            SelectionMode="Single"
+            SelectionChanged="IeradumsSelectionChanged">
             <CollectionView.ItemsLayout>
-                <GridItemsLayout Orientation="Vertical" Span="2" />
+                <GridItemsLayout
+                    Orientation="Vertical"
+                    Span="2" />
             </CollectionView.ItemsLayout>
             <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="klases:Ieradums">
-                    <Border Stroke="#D0D0D0"
-                            StrokeThickness="1"
-                            StrokeShape="RoundRectangle 12"
-                            Padding="10"
-                            Margin="5">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="{Binding Nosaukums}"
-                                   FontAttributes="Bold"
-                                   FontSize="16"
-                                   LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding Apraksts}"
-                                   FontSize="13"
-                                   MaxLines="2"
-                                   LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding Atkartosana,StringFormat='Atkārtošanās: {0}'}"
-                                   FontSize="12" />
-                            <Label Text="{Binding IzpilditsSodien,StringFormat='Šodien: {0}'}"
-                                   FontSize="12" />
+
+                <DataTemplate
+                    x:DataType="klases:Ieradums">
+
+                    <Border
+                        Stroke="#D0D0D0"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="10"
+                        Margin="5">
+
+                        <VerticalStackLayout
+                            Spacing="6">
+
+                            <Label
+                                Text="{Binding Nosaukums}"
+                                FontAttributes="Bold"
+                                FontSize="16"
+                                LineBreakMode="TailTruncation" />
+
+                            <Label
+                                Text="{Binding Apraksts}"
+                                FontSize="13"
+                                MaxLines="2"
+                                LineBreakMode="TailTruncation" />
+
+                            <Label
+                                Text="{Binding Atkartosana,StringFormat='Atkārtošanās: {0}'}"
+                                FontSize="12" />
+
+                            <Label
+                                Text="{Binding IzpilditsSodien,StringFormat='Šodien: {0}'}"
+                                FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>

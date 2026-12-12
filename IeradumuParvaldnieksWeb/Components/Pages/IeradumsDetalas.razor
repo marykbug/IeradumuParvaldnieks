@@ -7,6 +7,7 @@
 
 @inject WebIeradumuStorageService StorageService
 @inject WebIeradumuSyncService SyncService
+@inject WebAuthStateService AuthState
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -75,12 +76,16 @@ else
 
             <p>
                 <strong>Izveidots:</strong>
-                @(ieradums.Izveidots.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
+                @(ieradums.Izveidots
+                    .ToLocalTime()
+                    .ToString("dd.MM.yyyy HH:mm"))
             </p>
 
             <p>
                 <strong>Labots:</strong>
-                @(ieradums.Labots.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
+                @(ieradums.Labots
+                    .ToLocalTime()
+                    .ToString("dd.MM.yyyy HH:mm"))
             </p>
 
             <p>
@@ -139,6 +144,7 @@ else
             <button class="btn btn-success"
                     disabled="@darbibaNotiek"
                     @onclick="AtzimetKaIzpilditu">
+
                 @if (!ieradums.IrIzpildesDienaSodien)
                 {
                     <span>Šodien nav plānots</span>
@@ -167,17 +173,31 @@ else
     public Guid Id { get; set; }
 
     private IeradumsDataModel? ieradums;
+
     private bool ielade = true;
     private bool darbibaNotiek;
+
     private string kluda = "";
     private string darbibasZina = "";
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnAfterRenderAsync(
+        bool firstRender)
     {
         if (!firstRender)
+        {
             return;
+        }
+
+        await AuthState.InicializetAsync();
+
+        if (!AuthState.IrAutentificets)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
 
         await IeladetIeradumu();
+
         StateHasChanged();
     }
 
@@ -189,12 +209,14 @@ else
         try
         {
             ieradums =
-                await StorageService.IegutIeradumuAsync(Id);
+                await StorageService
+                    .IegutIeradumuAsync(Id);
 
             if (ieradums == null)
             {
                 bool sinhronizets =
-                    await SyncService.SinhronizetAsync();
+                    await SyncService
+                        .SinhronizetAsync();
 
                 if (sinhronizets)
                 {
@@ -206,8 +228,13 @@ else
 
             if (ieradums == null)
             {
-                kluda = "Ieradums nav atrasts.";
+                kluda =
+                    "Ieradums nav atrasts.";
             }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            await BeigtSesijuAsync();
         }
         catch (Exception ex)
         {
@@ -231,6 +258,12 @@ else
             return;
         }
 
+        if (AuthState.LietotajsId == null)
+        {
+            await BeigtSesijuAsync();
+            return;
+        }
+
         darbibaNotiek = true;
         kluda = "";
         darbibasZina = "";
@@ -242,16 +275,30 @@ else
                     DateTime.Today
                 );
 
-            ieradums.IrIzpilditsSodien = true;
-            ieradums.Labots = DateTimeOffset.UtcNow;
+            string lietotajsId =
+                AuthState.LietotajsId.Value
+                    .ToString();
+
+            ieradums.IrIzpilditsSodien =
+                true;
+
+            ieradums.Labots =
+                DateTimeOffset.UtcNow;
 
             IeradumuPendingChange izmaina =
                 new IeradumuPendingChange
                 {
-                    IeradumsId = ieradums.Id,
+                    IeradumsId =
+                        ieradums.Id,
+
                     Veids =
                         IeradumuIzmainuVeids.Izpildit,
-                    IzpildesDatums = sodien
+
+                    LietotajsID =
+                        lietotajsId,
+
+                    IzpildesDatums =
+                        sodien
                 };
 
             await StorageService
@@ -261,7 +308,8 @@ else
                 );
 
             bool sinhronizets =
-                await SyncService.SinhronizetAsync();
+                await SyncService
+                    .SinhronizetAsync();
 
             if (sinhronizets)
             {
@@ -277,6 +325,10 @@ else
                 darbibasZina =
                     "Ieradums atzīmēts kā izpildīts lokāli.";
             }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            await BeigtSesijuAsync();
         }
         catch (Exception ex)
         {
@@ -298,20 +350,38 @@ else
             return;
         }
 
+        if (AuthState.LietotajsId == null)
+        {
+            await BeigtSesijuAsync();
+            return;
+        }
+
         darbibaNotiek = true;
         kluda = "";
 
         try
         {
-            ieradums.Status = "Arhivets";
-            ieradums.Labots = DateTimeOffset.UtcNow;
+            string lietotajsId =
+                AuthState.LietotajsId.Value
+                    .ToString();
+
+            ieradums.Status =
+                "Arhivets";
+
+            ieradums.Labots =
+                DateTimeOffset.UtcNow;
 
             IeradumuPendingChange izmaina =
                 new IeradumuPendingChange
                 {
-                    IeradumsId = ieradums.Id,
+                    IeradumsId =
+                        ieradums.Id,
+
                     Veids =
-                        IeradumuIzmainuVeids.Arhivet
+                        IeradumuIzmainuVeids.Arhivet,
+
+                    LietotajsID =
+                        lietotajsId
                 };
 
             await StorageService
@@ -321,7 +391,8 @@ else
                 );
 
             bool sinhronizets =
-                await SyncService.SinhronizetAsync();
+                await SyncService
+                    .SinhronizetAsync();
 
             if (sinhronizets)
             {
@@ -340,6 +411,10 @@ else
 
             Navigation.NavigateTo("/");
         }
+        catch (UnauthorizedAccessException)
+        {
+            await BeigtSesijuAsync();
+        }
         catch (Exception ex)
         {
             kluda =
@@ -350,6 +425,13 @@ else
         {
             darbibaNotiek = false;
         }
+    }
+
+    private async Task BeigtSesijuAsync()
+    {
+        await AuthState.IzietAsync();
+
+        Navigation.NavigateTo("/login");
     }
 
     private void Labot()

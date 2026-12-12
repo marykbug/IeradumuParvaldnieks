@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using IeradumuParvaldnieksMAUI.Views;
 
 namespace IeradumuParvaldnieksMAUI
 {
@@ -9,9 +9,14 @@ namespace IeradumuParvaldnieksMAUI
             InitializeComponent();
         }
 
-        protected override Window CreateWindow(IActivationState? activationState)
+        protected override Window CreateWindow(
+            IActivationState? activationState)
         {
-            return new Window(new AppShell());
+            return new Window(
+                new NavigationPage(
+                    new Login()
+                )
+            );
         }
     }
 }

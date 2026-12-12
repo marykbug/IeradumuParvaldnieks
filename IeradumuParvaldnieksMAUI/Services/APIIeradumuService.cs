@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using IeradumuParvaldnieksDataModels;
 using IeradumuParvaldnieksKlases;
@@ -13,30 +14,49 @@ namespace IeradumuParvaldnieksMAUI.Services
         {
             httpClient = new HttpClient
             {
-                BaseAddress = new Uri("http://localhost:5118/"),
-                Timeout = TimeSpan.FromSeconds(5)
+                BaseAddress =
+                    new Uri(
+                        "http://localhost:5118/"
+                    ),
+
+                Timeout =
+                    TimeSpan.FromSeconds(5)
             };
         }
 
-        // Iegūst visus ieradumus no API.
-        public async Task<List<Ieradums>> IegutVisusAsync()
+        public async Task<List<Ieradums>>
+            IegutVisusAsync()
         {
-            List<IeradumsDataModel>? modeli =
-                await httpClient.GetFromJsonAsync<List<IeradumsDataModel>>(
+            await PievienotAutorizacijuAsync();
+
+            HttpResponseMessage response =
+                await httpClient.GetAsync(
                     "api/ieradumi"
                 );
 
-            List<Ieradums> ieradumi = new List<Ieradums>();
+            await ParbauditAtbildi(response);
+
+            List<IeradumsDataModel>? modeli =
+                await response.Content
+                    .ReadFromJsonAsync<
+                        List<IeradumsDataModel>>();
+
+            List<Ieradums> ieradumi =
+                new();
 
             if (modeli == null)
             {
                 return ieradumi;
             }
 
-            foreach (IeradumsDataModel modelis in modeli)
+            foreach (
+                IeradumsDataModel modelis
+                in modeli)
             {
                 Ieradums ieradums =
-                    await ParveidotParIeradumuAsync(modelis);
+                    await ParveidotParIeradumuAsync(
+                        modelis
+                    );
 
                 ieradumi.Add(ieradums);
             }
@@ -44,37 +64,45 @@ namespace IeradumuParvaldnieksMAUI.Services
             return ieradumi;
         }
 
-        // Iegūst vienu ieradumu pēc ID.
-        public async Task<Ieradums?> IegutPecIdAsync(Guid id)
+        public async Task<Ieradums?>
+            IegutPecIdAsync(Guid id)
         {
+            await PievienotAutorizacijuAsync();
+
             HttpResponseMessage response =
                 await httpClient.GetAsync(
                     $"api/ieradumi/{id}"
                 );
 
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            if (response.StatusCode ==
+                HttpStatusCode.NotFound)
             {
                 return null;
             }
 
-            response.EnsureSuccessStatusCode();
+            await ParbauditAtbildi(response);
 
             IeradumsDataModel? modelis =
                 await response.Content
-                    .ReadFromJsonAsync<IeradumsDataModel>();
+                    .ReadFromJsonAsync<
+                        IeradumsDataModel>();
 
             if (modelis == null)
             {
                 return null;
             }
 
-            return await ParveidotParIeradumuAsync(modelis);
+            return await ParveidotParIeradumuAsync(
+                modelis
+            );
         }
 
-        // Izveido jaunu ieradumu.
-        public async Task<Ieradums> IzveidotAsync(
-            IzveidotIeradumsDataModel modelis)
+        public async Task<Ieradums>
+            IzveidotAsync(
+                IzveidotIeradumsDataModel modelis)
         {
+            await PievienotAutorizacijuAsync();
+
             HttpResponseMessage response =
                 await httpClient.PostAsJsonAsync(
                     "api/ieradumi",
@@ -85,7 +113,8 @@ namespace IeradumuParvaldnieksMAUI.Services
 
             IeradumsDataModel? izveidotaisModelis =
                 await response.Content
-                    .ReadFromJsonAsync<IeradumsDataModel>();
+                    .ReadFromJsonAsync<
+                        IeradumsDataModel>();
 
             if (izveidotaisModelis == null)
             {
@@ -99,11 +128,12 @@ namespace IeradumuParvaldnieksMAUI.Services
             );
         }
 
-        // Labo esošu ieradumu.
         public async Task LabotAsync(
             Guid id,
             LabotIeradumuDataModel modelis)
         {
+            await PievienotAutorizacijuAsync();
+
             HttpResponseMessage response =
                 await httpClient.PutAsJsonAsync(
                     $"api/ieradumi/{id}",
@@ -113,9 +143,11 @@ namespace IeradumuParvaldnieksMAUI.Services
             await ParbauditAtbildi(response);
         }
 
-        // Arhivē ieradumu.
-        public async Task ArhivetAsync(Guid id)
+        public async Task ArhivetAsync(
+            Guid id)
         {
+            await PievienotAutorizacijuAsync();
+
             HttpResponseMessage response =
                 await httpClient.PutAsync(
                     $"api/ieradumi/{id}/arhivet",
@@ -125,11 +157,12 @@ namespace IeradumuParvaldnieksMAUI.Services
             await ParbauditAtbildi(response);
         }
 
-        // Atzīmē ieradumu kā izpildītu.
         public async Task AtzimetKaIzpildituAsync(
             Guid id,
             AtzimetIzpildiDataModel modelis)
         {
+            await PievienotAutorizacijuAsync();
+
             HttpResponseMessage response =
                 await httpClient.PostAsJsonAsync(
                     $"api/ieradumi/{id}/izpildes",
@@ -139,27 +172,82 @@ namespace IeradumuParvaldnieksMAUI.Services
             await ParbauditAtbildi(response);
         }
 
-        // Iegūst ieraduma izpildes.
-        public async Task<List<IeradumaIzpildeDataModel>>
+        public async Task<
+            List<IeradumaIzpildeDataModel>>
             IegutIzpildesAsync(Guid id)
         {
+            await PievienotAutorizacijuAsync();
+
+            HttpResponseMessage response =
+                await httpClient.GetAsync(
+                    $"api/ieradumi/{id}/izpildes"
+                );
+
+            await ParbauditAtbildi(response);
+
             List<IeradumaIzpildeDataModel>? izpildes =
-                await httpClient.GetFromJsonAsync<
-                    List<IeradumaIzpildeDataModel>>(
-                        $"api/ieradumi/{id}/izpildes"
-                    );
+                await response.Content
+                    .ReadFromJsonAsync<
+                        List<IeradumaIzpildeDataModel>>();
 
             return izpildes ??
-                new List<IeradumaIzpildeDataModel>();
+                   new List<
+                       IeradumaIzpildeDataModel>();
         }
 
-        // Pārveido API datus par domēna Ieradums objektu.
-        private async Task<Ieradums> ParveidotParIeradumuAsync(
-            IeradumsDataModel modelis)
+        public async Task AtjaunotNoArhivaAsync(
+            Guid id)
+        {
+            await PievienotAutorizacijuAsync();
+
+            HttpResponseMessage response =
+                await httpClient.PutAsync(
+                    $"api/ieradumi/{id}/atjaunot",
+                    null
+                );
+
+            await ParbauditAtbildi(response);
+        }
+
+        private async Task PievienotAutorizacijuAsync()
+        {
+            MauiAuthService authService =
+                MauiAuthService.Shared;
+
+            if (!authService.IrInicializets)
+            {
+                await authService
+                    .InicializetAsync();
+            }
+
+            if (!authService.IrAutentificets ||
+                string.IsNullOrWhiteSpace(
+                    authService.Token))
+            {
+                httpClient.DefaultRequestHeaders
+                    .Authorization = null;
+
+                throw new UnauthorizedAccessException(
+                    "Lietotājs nav autentificēts."
+                );
+            }
+
+            httpClient.DefaultRequestHeaders
+                .Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer",
+                    authService.Token
+                );
+        }
+
+        private async Task<Ieradums>
+            ParveidotParIeradumuAsync(
+                IeradumsDataModel modelis)
         {
             if (!Enum.TryParse(
-                modelis.Atkartosana,
-                out IeradumuAtkartosana atkartosana))
+                    modelis.Atkartosana,
+                    out IeradumuAtkartosana
+                        atkartosana))
             {
                 throw new InvalidOperationException(
                     "Nederīgs atkārtošanās veids no API."
@@ -167,8 +255,8 @@ namespace IeradumuParvaldnieksMAUI.Services
             }
 
             if (!Enum.TryParse(
-                modelis.Status,
-                out IeradumuStatus status))
+                    modelis.Status,
+                    out IeradumuStatus status))
             {
                 throw new InvalidOperationException(
                     "Nederīgs ieraduma statuss no API."
@@ -176,27 +264,38 @@ namespace IeradumuParvaldnieksMAUI.Services
             }
 
             List<NedelasDienas> nedelasDienas =
-                new List<NedelasDienas>();
+                new();
 
-            foreach (string diena in modelis.NedelasDienas)
+            foreach (
+                string diena
+                in modelis.NedelasDienas)
             {
                 if (Enum.TryParse(
-                    diena,
-                    out NedelasDienas nedelasDiena))
+                        diena,
+                        out NedelasDienas
+                            nedelasDiena))
                 {
-                    nedelasDienas.Add(nedelasDiena);
+                    nedelasDienas.Add(
+                        nedelasDiena
+                    );
                 }
             }
 
             List<IeradumaIzpildeDataModel> izpildes =
-                await IegutIzpildesAsync(modelis.Id);
+                await IegutIzpildesAsync(
+                    modelis.Id
+                );
 
             List<DateOnly> izpildesDatumi =
-                new List<DateOnly>();
+                new();
 
-            foreach (IeradumaIzpildeDataModel izpilde in izpildes)
+            foreach (
+                IeradumaIzpildeDataModel izpilde
+                in izpildes)
             {
-                izpildesDatumi.Add(izpilde.Datums);
+                izpildesDatumi.Add(
+                    izpilde.Datums
+                );
             }
 
             return new Ieradums(
@@ -214,8 +313,7 @@ namespace IeradumuParvaldnieksMAUI.Services
             );
         }
 
-        // Pārbauda API atbildi un atgriež saprotamu kļūdu.
-        private async Task ParbauditAtbildi(
+        private static async Task ParbauditAtbildi(
             HttpResponseMessage response)
         {
             if (response.IsSuccessStatusCode)
@@ -223,25 +321,35 @@ namespace IeradumuParvaldnieksMAUI.Services
                 return;
             }
 
+            if (response.StatusCode ==
+                HttpStatusCode.Unauthorized)
+            {
+                throw new UnauthorizedAccessException(
+                    "Autentifikācijas sesija nav derīga."
+                );
+            }
+
+            if (response.StatusCode ==
+                HttpStatusCode.Forbidden)
+            {
+                throw new UnauthorizedAccessException(
+                    "Nav atļauts piekļūt šiem datiem."
+                );
+            }
+
             string kluda =
-                await response.Content.ReadAsStringAsync();
+                await response.Content
+                    .ReadAsStringAsync();
 
             if (string.IsNullOrWhiteSpace(kluda))
             {
-                kluda = "API pieprasījums neizdevās.";
+                kluda =
+                    "API pieprasījums neizdevās.";
             }
 
-            throw new InvalidOperationException(kluda);
-        }
-        public async Task AtjaunotNoArhivaAsync(Guid id)
-        {
-            HttpResponseMessage response =
-                await httpClient.PutAsync(
-                    $"api/ieradumi/{id}/atjaunot",
-                    null
-                );
-
-            await ParbauditAtbildi(response);
+            throw new InvalidOperationException(
+                kluda
+            );
         }
     }
 }

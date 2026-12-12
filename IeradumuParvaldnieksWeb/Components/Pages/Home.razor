@@ -1,122 +1,196 @@
 ﻿@page "/"
 @implements IDisposable
+
 @using IeradumuParvaldnieksDataModels
 @using IeradumuParvaldnieksWeb.Services
+
 @inject WebIeradumuStorageService StorageService
 @inject WebIeradumuSyncService SyncService
+@inject WebAuthStateService AuthState
+@inject NavigationManager Navigation
 
 <PageTitle>Mani ieradumi</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Mani ieradumi</h1>
 
-    <button class="btn btn-outline-primary"
-            @onclick="IeladetIeradumus"
-            disabled="@ielade">
-        Atjaunot
-    </button>
+    @if (inicializacijaPabeigta)
+    {
+        @if (AuthState.IrAutentificets)
+        {
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-muted">
+                    @AuthState.Lietotajvards
+                </span>
+
+                <button class="btn btn-outline-danger"
+                        @onclick="Izrakstities">
+                    Izrakstīties
+                </button>
+            </div>
+        }
+        else
+        {
+            <button class="btn btn-outline-primary"
+                    @onclick="IetUzRegistraciju">
+                Reģistrēties
+            </button>
+        }
+    }
 </div>
 
-@if (!string.IsNullOrWhiteSpace(pazinojums))
+@if (!inicializacijaPabeigta)
 {
-    <div class="alert alert-warning">
-        @pazinojums
-    </div>
+    <p>Ielādē...</p>
 }
-
-@if (ielade)
+else if (!AuthState.IrAutentificets)
 {
-    <p>Ielādē ieradumus...</p>
-}
-else if (!string.IsNullOrWhiteSpace(kluda))
-{
-    <div class="alert alert-danger">
-        @kluda
+    <div class="alert alert-info">
+        Lai apskatītu un pārvaldītu savus ieradumus,
+        nepieciešams reģistrēties vai ielogoties.
     </div>
 
-    <button class="btn btn-secondary"
-            @onclick="IeladetIeradumus">
-        Mēģināt vēlreiz
-    </button>
-}
-else if (ieradumi.Count == 0)
-{
-    <p>Nav aktīvu ieradumu.</p>
+    <p>
+        Jau ir konts?
+        <a href="/login">Ielogoties</a>
+    </p>
 }
 else
 {
-    <div class="row">
-        @foreach (IeradumsDataModel ieradums in ieradumi)
-        {
-            <div class="col-md-6 col-lg-4 mb-3">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">
-                            @ieradums.Nosaukums
-                        </h5>
+    @if (!string.IsNullOrWhiteSpace(pazinojums))
+    {
+        <div class="alert alert-warning">
+            @pazinojums
+        </div>
+    }
 
-                        <p class="card-text">
-                            @ieradums.Apraksts
-                        </p>
+    @if (ielade)
+    {
+        <p>Ielādē ieradumus...</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(kluda))
+    {
+        <div class="alert alert-danger">
+            @kluda
+        </div>
 
-                        <p>
-                            <strong>Atkārtošanās:</strong>
-                            @ieradums.Atkartosana
-                        </p>
+        <button class="btn btn-secondary"
+                @onclick="IeladetIeradumus">
+            Mēģināt vēlreiz
+        </button>
+    }
+    else if (ieradumi.Count == 0)
+    {
+        <p>Nav aktīvu ieradumu.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (IeradumsDataModel ieradums in ieradumi)
+            {
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                @ieradums.Nosaukums
+                            </h5>
 
-                        <p>
-                            <strong>Sākuma datums:</strong>
-                            @ieradums.SakumaDatums.ToString("dd.MM.yyyy")
-                        </p>
+                            <p class="card-text">
+                                @ieradums.Apraksts
+                            </p>
 
-                        @if (!ieradums.IrIzpildesDienaSodien)
-                        {
-                            <span class="badge bg-info">
-                                Šodien nav plānots
-                            </span>
-                        }
-                        else if (ieradums.IrIzpilditsSodien)
-                        {
-                            <span class="badge bg-success">
-                                Izpildīts šodien
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">
-                                Nav izpildīts šodien
-                            </span>
-                        }
-                    </div>
+                            <p>
+                                <strong>Atkārtošanās:</strong>
+                                @ieradums.Atkartosana
+                            </p>
 
-                    <div class="card-footer">
-                        <a class="btn btn-outline-primary"
-                           href="@($"/ieradumi/{ieradums.Id}")">
-                            Skatīt
-                        </a>
+                            <p>
+                                <strong>Sākuma datums:</strong>
+                                @ieradums.SakumaDatums.ToString("dd.MM.yyyy")
+                            </p>
+
+                            @if (!ieradums.IrIzpildesDienaSodien)
+                            {
+                                <span class="badge bg-info">
+                                    Šodien nav plānots
+                                </span>
+                            }
+                            else if (ieradums.IrIzpilditsSodien)
+                            {
+                                <span class="badge bg-success">
+                                    Izpildīts šodien
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    Nav izpildīts šodien
+                                </span>
+                            }
+                        </div>
+
+                        <div class="card-footer">
+                            <a class="btn btn-outline-primary"
+                               href="@($"/ieradumi/{ieradums.Id}")">
+                                Skatīt
+                            </a>
+                        </div>
                     </div>
                 </div>
-            </div>
-        }
-    </div>
+            }
+        </div>
+    }
 }
 
 @code {
     private List<IeradumsDataModel> ieradumi = new();
+
+    private bool inicializacijaPabeigta;
     private bool ielade = true;
+
     private string kluda = "";
     private string pazinojums = "";
 
-    private readonly CancellationTokenSource refreshCancellation = new();
-    private readonly SemaphoreSlim refreshLock = new(1, 1);
+    private readonly CancellationTokenSource refreshCancellation =
+        new();
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private readonly SemaphoreSlim refreshLock =
+        new(1, 1);
+
+    protected override async Task OnAfterRenderAsync(
+        bool firstRender)
     {
         if (!firstRender)
+        {
             return;
+        }
 
-        await IeladetIeradumus();
-        _ = AtjaunotPeriodiskiAsync();
+        try
+        {
+            await AuthState.InicializetAsync();
+
+            inicializacijaPabeigta = true;
+
+            if (AuthState.IrAutentificets)
+            {
+                await IeladetIeradumus();
+
+                _ = AtjaunotPeriodiskiAsync();
+            }
+            else
+            {
+                ielade = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            inicializacijaPabeigta = true;
+            ielade = false;
+
+            kluda =
+                "Neizdevās inicializēt lietotni: " +
+                ex.Message;
+        }
 
         StateHasChanged();
     }
@@ -126,10 +200,18 @@ else
         await IeladetIeradumus(true);
     }
 
-    private async Task IeladetIeradumus(bool raditIeladi)
+    private async Task IeladetIeradumus(
+        bool raditIeladi)
     {
-        if (!await refreshLock.WaitAsync(0))
+        if (!AuthState.IrAutentificets)
+        {
             return;
+        }
+
+        if (!await refreshLock.WaitAsync(0))
+        {
+            return;
+        }
 
         if (raditIeladi)
         {
@@ -144,7 +226,10 @@ else
             if (raditIeladi)
             {
                 ielade = false;
-                await InvokeAsync(StateHasChanged);
+
+                await InvokeAsync(
+                    StateHasChanged
+                );
             }
 
             bool sinhronizets =
@@ -160,7 +245,22 @@ else
             else
             {
                 pazinojums =
-                    "API pašlaik nav pieejams.";
+                    "API pašlaik nav pieejams. " +
+                    "Tiek izmantoti lokālie dati.";
+            }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            await AuthState.IzietAsync();
+
+            ieradumi.Clear();
+
+            pazinojums = "";
+            kluda = "";
+
+            if (!refreshCancellation.IsCancellationRequested)
+            {
+                refreshCancellation.Cancel();
             }
         }
         catch (Exception ex)
@@ -181,7 +281,9 @@ else
         finally
         {
             if (raditIeladi)
+            {
                 ielade = false;
+            }
 
             refreshLock.Release();
         }
@@ -207,9 +309,15 @@ else
             while (await timer.WaitForNextTickAsync(
                        refreshCancellation.Token))
             {
+                if (!AuthState.IrAutentificets)
+                {
+                    break;
+                }
+
                 await InvokeAsync(async () =>
                 {
                     await IeladetIeradumus(false);
+
                     StateHasChanged();
                 });
             }
@@ -220,6 +328,29 @@ else
         catch (ObjectDisposedException)
         {
         }
+    }
+
+    private void IetUzRegistraciju()
+    {
+        Navigation.NavigateTo("/register");
+    }
+
+    private async Task Izrakstities()
+    {
+        await AuthState.IzietAsync();
+
+        ieradumi.Clear();
+
+        kluda = "";
+        pazinojums = "";
+        ielade = false;
+
+        if (!refreshCancellation.IsCancellationRequested)
+        {
+            refreshCancellation.Cancel();
+        }
+
+        StateHasChanged();
     }
 
     public void Dispose()

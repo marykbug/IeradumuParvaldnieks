@@ -1,13 +1,18 @@
-﻿window.ieradumuStorage = (() => {
+﻿
+window.ieradumuStorage = (() => {
     const databaseName = "IeradumuParvaldnieksDb";
     const databaseVersion = 1;
 
     const ieradumuStoreName = "ieradumi";
     const pendingStoreName = "pendingChanges";
 
+    // Atver IndexedDB datubazi.
     function atvertDatubazi() {
         return new Promise((resolve, reject) => {
-            const request = indexedDB.open(databaseName, databaseVersion);
+            const request = indexedDB.open(
+                databaseName,
+                databaseVersion
+            );
 
             request.onupgradeneeded = event => {
                 const db = event.target.result;
@@ -34,7 +39,49 @@
         });
     }
 
-    async function iegutVisusIeradumus() {
+    // Normalizē lietotāja ID.
+    function normalizetLietotajaId(lietotajaId) {
+        const id = String(lietotajaId ?? "")
+            .trim()
+            .toLowerCase();
+
+        if (!id) {
+            throw new Error(
+                "Lietotāja ID nav norādīts."
+            );
+        }
+
+        return id;
+    }
+
+    // Iegūst ieraksta īpašnieka ID.
+    function iegutLietotajaId(ieraksts) {
+        const id =
+            ieraksts?.lietotajsID ??
+            ieraksts?.LietotajsID ??
+            ieraksts?.lietotajsId ??
+            ieraksts?.LietotajsId;
+
+        return String(id ?? "")
+            .trim()
+            .toLowerCase();
+    }
+
+    // Pārbauda, vai ieraksts pieder lietotājam.
+    function parbauditPiederibu(
+        ieraksts,
+        lietotajaId
+    ) {
+        if (iegutLietotajaId(ieraksts) !== lietotajaId) {
+            throw new Error(
+                "Ieraksts nepieder pašreizējam lietotājam."
+            );
+        }
+    }
+
+    // Iegūst tikai konkrētā lietotāja ieradumus.
+    async function iegutVisusIeradumus(lietotajaId) {
+        const id = normalizetLietotajaId(lietotajaId);
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -51,15 +98,25 @@
 
             const request = store.getAll();
 
-            request.onsuccess = () =>
-                resolve(request.result);
+            request.onsuccess = () => {
+                const ieradumi = request.result.filter(
+                    ieradums =>
+                        iegutLietotajaId(ieradums) === id
+                );
+
+                resolve(ieradumi);
+            };
 
             request.onerror = () =>
                 reject(request.error);
         });
     }
 
-    async function iegutIeradumu(id) {
+    // Iegūst konkrēta lietotāja ieradumu pēc ID.
+    async function iegutIeradumu(id, lietotajaId) {
+        const lietotajaIdNormalizets =
+            normalizetLietotajaId(lietotajaId);
+
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -76,15 +133,35 @@
 
             const request = store.get(id);
 
-            request.onsuccess = () =>
-                resolve(request.result ?? null);
+            request.onsuccess = () => {
+                const ieradums = request.result;
+
+                if (
+                    ieradums &&
+                    iegutLietotajaId(ieradums) ===
+                    lietotajaIdNormalizets
+                ) {
+                    resolve(ieradums);
+                }
+                else {
+                    resolve(null);
+                }
+            };
 
             request.onerror = () =>
                 reject(request.error);
         });
     }
 
-    async function saglabatIeradumu(ieradums) {
+    // Saglabā konkrēta lietotāja ieradumu.
+    async function saglabatIeradumu(
+        ieradums,
+        lietotajaId
+    ) {
+        const id = normalizetLietotajaId(lietotajaId);
+
+        parbauditPiederibu(ieradums, id);
+
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -109,10 +186,17 @@
         });
     }
 
+    // Saglabā ieradumu un tā gaidošo izmaiņu vienā transakcijā.
     async function saglabatIeradumuUnIzmainu(
         ieradums,
-        izmaina
+        izmaina,
+        lietotajaId
     ) {
+        const id = normalizetLietotajaId(lietotajaId);
+
+        parbauditPiederibu(ieradums, id);
+        parbauditPiederibu(izmaina, id);
+
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -146,7 +230,18 @@
         });
     }
 
-    async function aizvietotIeradumus(ieradumi) {
+    // Aizvieto tikai konkrētā lietotāja ieradumus.
+    async function aizvietotIeradumus(
+        ieradumi,
+        lietotajaId
+    ) {
+        const id = normalizetLietotajaId(lietotajaId);
+
+        // Pārbauda visus saņemtos ieradumus.
+        for (const ieradums of ieradumi) {
+            parbauditPiederibu(ieradums, id);
+        }
+
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -161,11 +256,26 @@
                     ieradumuStoreName
                 );
 
-            store.clear();
+            const request = store.getAll();
 
-            for (const ieradums of ieradumi) {
-                store.put(ieradums);
-            }
+            request.onsuccess = () => {
+                // Dzēš tikai pašreizējā lietotāja ieradumus.
+                for (const esošais of request.result) {
+                    if (
+                        iegutLietotajaId(esošais) === id
+                    ) {
+                        store.delete(esošais.id);
+                    }
+                }
+
+                // Saglabā jaunākos datus.
+                for (const ieradums of ieradumi) {
+                    store.put(ieradums);
+                }
+            };
+
+            request.onerror = () =>
+                reject(request.error);
 
             transaction.oncomplete = () =>
                 resolve();
@@ -175,7 +285,9 @@
         });
     }
 
-    async function iegutGaidosasIzmainas() {
+    // Iegūst tikai konkrētā lietotāja gaidošās izmaiņas.
+    async function iegutGaidosasIzmainas(lietotajaId) {
+        const id = normalizetLietotajaId(lietotajaId);
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -192,17 +304,29 @@
 
             const request = store.getAll();
 
-            request.onsuccess = () =>
-                resolve(request.result);
+            request.onsuccess = () => {
+                const izmainas = request.result.filter(
+                    izmaina =>
+                        iegutLietotajaId(izmaina) === id
+                );
+
+                resolve(izmainas);
+            };
 
             request.onerror = () =>
                 reject(request.error);
         });
     }
 
+    // Pievieno konkrētā lietotāja gaidošo izmaiņu.
     async function pievienotGaidosuIzmainu(
-        izmaina
+        izmaina,
+        lietotajaId
     ) {
+        const id = normalizetLietotajaId(lietotajaId);
+
+        parbauditPiederibu(izmaina, id);
+
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -227,7 +351,14 @@
         });
     }
 
-    async function nonemtGaidosuIzmainu(id) {
+    // Dzēš gaidošo izmaiņu tikai tās īpašniekam.
+    async function nonemtGaidosuIzmainu(
+        id,
+        lietotajaId
+    ) {
+        const lietotajaIdNormalizets =
+            normalizetLietotajaId(lietotajaId);
+
         const db = await atvertDatubazi();
 
         return new Promise((resolve, reject) => {
@@ -242,7 +373,22 @@
                     pendingStoreName
                 );
 
-            store.delete(id);
+            const request = store.get(id);
+
+            request.onsuccess = () => {
+                const izmaina = request.result;
+
+                if (
+                    izmaina &&
+                    iegutLietotajaId(izmaina) ===
+                    lietotajaIdNormalizets
+                ) {
+                    store.delete(id);
+                }
+            };
+
+            request.onerror = () =>
+                reject(request.error);
 
             transaction.oncomplete = () =>
                 resolve();

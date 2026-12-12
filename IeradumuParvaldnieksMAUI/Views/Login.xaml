@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="IeradumuParvaldnieksMAUI.Views.Login"
+    Title="Ielogoties">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="30"
+            Spacing="16"
+            MaximumWidthRequest="450"
+            VerticalOptions="Center">
+
+            <Label
+                Text="Ielogoties"
+                FontSize="32"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <Label
+                Text="Ievadi savu lietotājvārdu un paroli."
+                HorizontalOptions="Center"
+                TextColor="Gray" />
+
+            <Entry
+                x:Name="LietotajvardsEntry"
+                Placeholder="Lietotājvārds"
+                ReturnType="Next" />
+
+            <Entry
+                x:Name="ParoleEntry"
+                Placeholder="Parole"
+                IsPassword="True"
+                ReturnType="Done" />
+
+            <Label
+                x:Name="KludaLabel"
+                TextColor="Red"
+                IsVisible="False" />
+
+            <Button
+                x:Name="IelogotiesButton"
+                Text="Ielogoties"
+                Clicked="Ielogoties_Clicked" />
+
+            <Button
+                Text="Reģistrēties"
+                Clicked="Registreties_Clicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
