@@ -32,7 +32,7 @@ Ja iepriekš saglabātais JWT marķieris joprojām ir derīgs, lietotni var atv�
 ## .NET MAUI lietotne (Windows)
 Darbvirsmas klients ir konfigurēts darbam ar Windows Machine mērķi (demonstrācijai nav nepieciešama fiziska Android vai iOS ierīce). Sesijas informāciju — JWT marķieri, tā derīguma termiņu, lietotāja ID un lietotājvārdu — lietotne glabā šifrētā veidā, izmantojot SecureStorage. Pārstartējot programmu, derīga sesija tiek atjaunota automātiski, bet beigušās sesijas gadījumā lietotājs tiek novirzīts uz pieslēgšanās skatu.
 
-## Lokālie ieradumi un gaidošās izmaiņas tiek saglabātas atsevišķos JSON failos katram lietotājam:
+Lokālie ieradumi un gaidošās izmaiņas tiek saglabātas atsevišķos JSON failos katram lietotājam:
 
 ieradumi_<lietotaja-id>.json
 
